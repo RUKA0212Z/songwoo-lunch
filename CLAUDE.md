@@ -25,9 +25,9 @@ npm install
 cp .env.example .env            # 값 채우기
 node --env-file=.env server.js  # http://localhost:3000
 # 테스트 모드: 좌석 3개(A1, B1, B2), 인증 제한 30초
-TEST_LAYOUT=1 TURN_TIMEOUT_SEC=30 ADMIN_PASSWORD=test node server.js
+TEST_LAYOUT=1 TURN_TIMEOUT_SEC=30 AUTO_RELEASE_SEC=60 ADMIN_PASSWORD=test node server.js
 ```
-환경변수는 `.env.example` 참고. `TEST_LAYOUT`, `TURN_TIMEOUT_SEC`는 배포 환경에 절대 넣지 않는다.
+환경변수는 `.env.example` 참고. `TEST_LAYOUT`, `TURN_TIMEOUT_SEC`, `AUTO_RELEASE_SEC`는 배포 환경에 절대 넣지 않는다.
 관리자 로그인: 로그인 화면 제목을 5번 빠르게 탭 → 비밀번호 입력.
 
 ## 배포
@@ -38,6 +38,8 @@ TEST_LAYOUT=1 TURN_TIMEOUT_SEC=30 ADMIN_PASSWORD=test node server.js
 - 순서: 관리자 "예약 시작" → 학생 예약 → 관리자 "좌석 배정 시작" → 앞 순번부터 한 팀씩 차례.
 - 차례가 되면 좌석을 잡고(`pending`) 5분 안에 QR 인증. 인증하지 않은 좌석은 반납, 아무도 안 하면 `expired`.
 - 자리가 없으면 1회 스킵 후 우선 확보 대기(`priorityLocked`). 자리가 나면 먼저 자동 배정되고, 좌석 선택은 못 한다.
+- 착석 확정 20분 뒤 자동 퇴식. 시간 초과(`expired`)는 맨 뒤 순번으로 재예약 가능, 퇴식(`released`)한 학생은 당일 재예약 불가. 일부만 인증한 모둠은 인증한 사람만 남긴다.
+- 한국 시간 자정에 예약, 모둠, 좌석을 초기화한다. PIN과 알림 구독은 남긴다.
 - 좌석 미리 선택: 내 앞 3번째 차례가 **시작될 때**부터(배정 시작 전에는 대기열 앞 3명). 확인 팝업 후 확정하면 변경 불가. 고른 좌석은 `held`로 잡아 자동 배정에서 제외. 안 고르면 자동 배정.
 - 모둠: 최대 6명. 예약과 좌석 선택은 모둠장(`members[0]`)만. 시작 좌석부터 같은 테이블에서 번호가 이어지는 인원수만큼 잡고, 부족하면 "자리가 부족합니다". 인증은 모둠원이 각자 배정 좌석 중 아무 데나.
 - 좌석 번호는 위아래 지그재그(A1 위, A2 아래)가 맞다. 2x2 테이블이 가로로 붙어 있어 마주 보고 앉는 구조다. 고치지 않는다.
