@@ -436,6 +436,7 @@
   let me = { className:'', number:'', name:'', isAdmin:false };
   let socket = null;
   let state = null;
+  let clockOffset = 0; // 서버 시각 - 폰 시각
   let prevMyStatus = null;
   let prevMyLocked = false;
   let prevIConfirmed = false;
@@ -455,7 +456,7 @@
 
   // 학생/관리자 소켓이 공통으로 쓰는 이벤트 핸들러
   function bindCommonHandlers(sock){
-    sock.on('state', (s) => { state = s; render(); });
+    sock.on('state', (s) => { state = s; clockOffset = s.serverNow - Date.now(); render(); });
     sock.on('group:created', ({ code }) => { showToast(`모둠 코드 발급: ${code}`); closeModal('modalGroup'); });
     sock.on('group:joinError', (msg) => showToast(msg));
     sock.on('group:submitError', (msg) => showToast(msg));
@@ -697,6 +698,8 @@
       g => g.members.some(m => m.className === me.className && m.number === me.number)
     );
     if(!myPendingGroup){ showToast('먼저 모둠을 생성하거나 참여하세요'); return; }
+    const members = myPendingGroup.members;
+    if(!confirm(`${members.length}명으로 확정합니다.\n${members.map(m => m.name).join(', ')}\n확정한 뒤에는 인원을 바꿀 수 없어요.`)) return;
     socket.emit('group:submit', { code: myPendingGroup.code, className: me.className, number: me.number });
   }
   function leaveGroup(){
@@ -867,7 +870,7 @@
         document.getElementById('turnCountdown').textContent = '';
         return;
       }
-      const remain = Math.max(0, mineNow.turnDeadline - Date.now());
+      const remain = Math.max(0, mineNow.turnDeadline - (Date.now() + clockOffset));
       const m = Math.floor(remain / 60000);
       const s = Math.floor((remain % 60000) / 1000);
       document.getElementById('turnCountdown').textContent = `${m}:${s.toString().padStart(2,'0')}`;

@@ -103,23 +103,42 @@ app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+// 급식 정보는 접속자마다 부르지 않고 저장해 둔다. 메뉴가 있으면 그날 내내, 없으면 10분만
+const MEAL_RETRY_MS = 10 * 60 * 1000;
+let mealCache = null; // { ymd, expiresAt, promise }
+
+async function fetchMeal(ymd) {
+  const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${NEIS_KEY}&Type=json&ATPT_OFCDC_SC_CODE=${OFFICE_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&MLSV_YMD=${ymd}`;
+  const response = await fetch(url, { signal: AbortSignal.timeout(10 * 1000) });
+  const data = await response.json();
+  const row = data?.mealServiceDietInfo?.[1]?.row?.[0];
+  if (!row) return { date: ymd, menu: [], notice: '오늘은 급식 정보가 없어요' };
+  const menu = row.DDISH_NM.split('<br/>').map(item => item.replace(/\([^)]*\)/g, '').trim());
+  return { date: ymd, menu };
+}
+
+// 동시에 몰려도 급식 API 는 한 번만 부른다
+function getMeal() {
+  const ymd = kstDay().replace(/-/g, '');
+  if (mealCache && mealCache.ymd === ymd && mealCache.expiresAt > Date.now()) return mealCache.promise;
+  const entry = { ymd, expiresAt: Infinity };
+  entry.promise = fetchMeal(ymd).then((meal) => {
+    if (!meal.menu.length) entry.expiresAt = Date.now() + MEAL_RETRY_MS;
+    return meal;
+  }, (err) => {
+    if (mealCache === entry) mealCache = null; // 실패는 저장하지 않는다
+    throw err;
+  });
+  mealCache = entry;
+  return entry.promise;
+}
+
 app.get('/api/meal', async (req, res) => {
   if (!NEIS_KEY) {
     return res.json({ date: '', menu: [], notice: '급식 정보를 불러올 수 없어요 (서버 설정 필요)' });
   }
-  const kstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
-  const ymd = kstNow.toISOString().slice(0, 10).replace(/-/g, '');
-  const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${NEIS_KEY}&Type=json&ATPT_OFCDC_SC_CODE=${OFFICE_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&MLSV_YMD=${ymd}`;
-
   try {
-    const response = await fetch(url);
-    const data = await response.json();
-    const row = data?.mealServiceDietInfo?.[1]?.row?.[0];
-    if (!row) {
-      return res.json({ date: ymd, menu: [], notice: '오늘은 급식 정보가 없어요' });
-    }
-    const menu = row.DDISH_NM.split('<br/>').map(item => item.replace(/\([^)]*\)/g, '').trim());
-    res.json({ date: ymd, menu });
+    res.json(await getMeal());
   } catch (err) {
     console.error('급식 API 오류:', err);
     res.status(500).json({ error: '급식 정보를 가져오지 못했어요' });
@@ -520,6 +539,7 @@ function broadcastState() {
     currentTurnIndex,
     adminStarted,
     reservationsOpen,
+    serverNow: Date.now(), // 폰 시계가 틀려도 남은 시간이 맞도록
   });
   try { dispatchPushes(); } catch (e) { console.error('[push dispatch]', e); }
 }
