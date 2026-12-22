@@ -261,6 +261,8 @@ function dispatchPushes() {
 }
 // 테스트할 때 TURN_TIMEOUT_SEC=20 처럼 주면 5분 대신 20초로 확인 가능
 const TURN_TIMEOUT_MS = (parseInt(process.env.TURN_TIMEOUT_SEC) || 300) * 1000;
+// 착석 후 퇴식을 안 눌러도 이 시간이 지나면 좌석을 비운다 (테스트는 AUTO_RELEASE_SEC=20)
+const AUTO_RELEASE_MS = (parseInt(process.env.AUTO_RELEASE_SEC) || 20 * 60) * 1000;
 
 let seats = [];
 let reservations = [];
@@ -269,6 +271,7 @@ let currentTurnIndex = -1;
 let adminStarted = false;
 let reservationsOpen = false;
 let turnTimers = {}; // { [reservationId]: timeoutHandle }
+let releaseTimers = {}; // { [reservationId]: timeoutHandle } 자동 퇴식
 
 function makeSeats(tableId, count) {
   return Array.from({ length: count }, (_, i) => ({
@@ -366,7 +369,57 @@ function finalizeAssignment(res) {
   res.seatIds = res.pendingSeatIds;
   res.pendingSeatIds = [];
   res.turnDeadline = null;
+  startReleaseTimer(res);
 }
+
+function startReleaseTimer(res) {
+  res.releaseAt = Date.now() + AUTO_RELEASE_MS;
+  releaseTimers[res.id] = setTimeout(() => {
+    try {
+      const current = reservations.find(r => r.id === res.id);
+      if (!current || current.status !== 'assigned') return;
+      releaseReservation(current);
+      broadcastState();
+    } catch (e) { console.error('[auto release]', e); }
+  }, AUTO_RELEASE_MS);
+}
+
+// 퇴식 처리 (직접 누르기, 자동 퇴식 공통)
+function releaseReservation(res) {
+  clearTimeout(releaseTimers[res.id]);
+  delete releaseTimers[res.id];
+  for (const s of seats) {
+    if (res.seatIds.includes(s.id)) { s.status = 'empty'; s.occupiedBy = null; }
+  }
+  res.status = 'released';
+  res.releaseAt = null;
+  checkPriorityLocked();
+}
+
+// 예약, 모둠, 좌석을 처음 상태로. 학생 PIN 과 알림 구독은 남긴다
+function resetDay() {
+  Object.values(turnTimers).forEach(t => clearTimeout(t));
+  Object.values(releaseTimers).forEach(t => clearTimeout(t));
+  turnTimers = {};
+  releaseTimers = {};
+  reservations = [];
+  pendingGroups = [];
+  resetSeats();
+  currentTurnIndex = -1;
+  adminStarted = false;
+  reservationsOpen = false;
+  broadcastState();
+}
+
+// 한국 시간으로 날짜가 바뀌면 자동 초기화
+const kstDay = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+let currentDay = kstDay();
+setInterval(() => {
+  const today = kstDay();
+  if (today === currentDay) return;
+  currentDay = today;
+  resetDay();
+}, 10 * 1000).unref();
 
 function checkPriorityLocked() {
   for (const res of reservations) {
@@ -431,6 +484,15 @@ function handleTurnTimeout(resId) {
   res.turnDeadline = null;
   res.status = res.confirmedSeatIds.length > 0 ? 'assigned' : 'expired';
   res.timedOut = true;
+  if (res.status === 'assigned') {
+    // 인증하지 않은 모둠원은 예약에서 빼서 다시 예약할 수 있게 한다
+    const confirmed = Object.values(res.seatConfirmedBy);
+    res.members = res.members.filter(m => confirmed.some(c => sameUser(c, m)));
+    res.size = res.members.length;
+    const { className, number, name } = res.members[0];
+    Object.assign(res, { className, number, name });
+    startReleaseTimer(res);
+  }
 
   if (currentTurnIndex === reservations.indexOf(res)) {
     advanceToNextEligible();
@@ -450,6 +512,7 @@ function broadcastState() {
       status: r.status, seatIds: r.seatIds, pendingSeatIds: r.pendingSeatIds,
       confirmedSeatIds: r.confirmedSeatIds, seatConfirmedBy: r.seatConfirmedBy,
       turnDeadline: r.turnDeadline,
+      releaseAt: r.releaseAt,
       heldSeatIds: r.heldSeatIds,
       canSelect: canSelectSeat(r),
     })),
@@ -467,6 +530,7 @@ function newReservation(base) {
     skipCount: 0, priorityLocked: false, status: 'waiting',
     seatIds: [], pendingSeatIds: [], heldSeatIds: [], confirmedSeatIds: [], seatConfirmedBy: {},
     turnDeadline: null,
+    releaseAt: null,
     ...base,
   };
 }
@@ -477,6 +541,14 @@ function hasActiveReservation(id) {
 }
 function inPendingGroup(id) {
   return pendingGroups.some(g => g.members.some(m => sameUser(m, id)));
+}
+// 새 예약(또는 모둠 참여)을 막아야 하면 이유를, 아니면 null. 시간 초과(expired)는 다시 예약할 수 있다
+function blockReason(id) {
+  if (reservations.some(r => r.status === 'released' && r.members.some(m => sameUser(m, id)))) {
+    return '오늘은 이미 식사를 마쳤어요';
+  }
+  if (hasActiveReservation(id) || inPendingGroup(id)) return '이미 예약했거나 모둠에 참여 중이에요';
+  return null;
 }
 
 io.on('connection', (socket) => {
@@ -615,7 +687,7 @@ io.on('connection', (socket) => {
     if (!user) return;
     const { className, number, name } = user;
     if (!reservationsOpen) { socket.emit('reserve:error', '아직 예약을 받지 않아요'); return; }
-    if (hasActiveReservation(user) || inPendingGroup(user)) { socket.emit('reserve:error', '이미 예약했거나 모둠에 참여 중이에요'); return; }
+    if (blockReason(user)) { socket.emit('reserve:error', blockReason(user)); return; }
     reservations.push(newReservation({
       className, number, name, type: 'solo', size: 1,
       members: [{ className, number, name }],
@@ -631,7 +703,7 @@ io.on('connection', (socket) => {
     const user = authed('group:joinError');
     if (!user) return;
     const { className, number, name } = user;
-    if (hasActiveReservation(user) || inPendingGroup(user)) { socket.emit('group:joinError', '이미 예약했거나 모둠에 참여 중이에요'); return; }
+    if (blockReason(user)) { socket.emit('group:joinError', blockReason(user)); return; }
     if (pendingGroups.length >= MAX_PENDING_GROUPS) { socket.emit('group:joinError', '지금은 모둠을 만들 수 없어요'); return; }
     const code = Math.random().toString(36).slice(2, 6).toUpperCase();
     pendingGroups.push({ code, members: [{ className, number, name }] });
@@ -645,7 +717,7 @@ io.on('connection', (socket) => {
     const code = cleanCode(payload && payload.code);
     if (!code) return bad('group:joinError');
     const { className, number, name } = user;
-    if (hasActiveReservation(user) || inPendingGroup(user)) { socket.emit('group:joinError', '이미 예약했거나 모둠에 참여 중이에요'); return; }
+    if (blockReason(user)) { socket.emit('group:joinError', blockReason(user)); return; }
     const group = pendingGroups.find(g => g.code === code);
     if (!group) {
       socket.emit('group:joinError', '코드를 찾을 수 없어요');
@@ -818,11 +890,7 @@ io.on('connection', (socket) => {
     const res = reservations.find(r => r.id === reservationId);
     if (!res || res.status !== 'assigned') return;
     if (!res.members.some(m => sameUser(m, user))) return;   // 남의 자리는 반납할 수 없다
-    for (const s of seats) {
-      if (res.seatIds.includes(s.id)) { s.status = 'empty'; s.occupiedBy = null; }
-    }
-    res.status = 'released';
-    checkPriorityLocked();
+    releaseReservation(res);
     broadcastState();
   });
 
@@ -864,15 +932,7 @@ io.on('connection', (socket) => {
 
   safeOn('admin:reset', () => {
     if (!socket.data.isAdmin) return;
-    Object.values(turnTimers).forEach(t => clearTimeout(t));
-    turnTimers = {};
-    reservations = [];
-    pendingGroups = [];
-    resetSeats();
-    currentTurnIndex = -1;
-    adminStarted = false;
-    reservationsOpen = false;
-    broadcastState();
+    resetDay();
   });
 });
 

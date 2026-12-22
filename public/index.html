@@ -281,7 +281,7 @@
           <button class="btn btn-outline" id="groupReserveBtn" onclick="submitGroup()">모둠 예약</button>
         </div>
         <div id="alreadyReservedBox" style="display:none;">
-          <p class="hero-sub" style="margin-bottom:12px;">이미 예약을 하셨습니다.</p>
+          <p class="hero-sub" id="alreadyText" style="margin-bottom:12px;">이미 예약을 하셨습니다.</p>
           <button class="btn btn-outline" id="cancelBtn" onclick="cancelReservation()">예약 취소</button>
         </div>
       </div>
@@ -709,7 +709,10 @@
   }
   function adminOpenReservations(){ socket.emit('admin:openReservations'); }
   function adminStart(){ socket.emit('admin:start'); }
-  function adminReset(){ socket.emit('admin:reset'); }
+  function adminReset(){
+    if(!confirm('전체 초기화할까요?\n모든 예약, 모둠, 좌석이 지워져요. (학생 PIN은 남아요)')) return;
+    socket.emit('admin:reset');
+  }
   function adminResetAccount(){
     const className = resetClassSel.value, number = resetNumSel.value;
     if(!confirm(`${className}반 ${number}번 학생의 PIN을 초기화할까요?\n그 학생은 다시 PIN을 정해야 해요.`)) return;
@@ -779,7 +782,7 @@
   }
 
   function confirmSeatNow(seatId){
-    const mine = state.reservations.find(isMine);
+    const mine = findMine();
     if(!mine){
       showToast('예약 정보를 찾을 수 없어요');
       awaitingConfirm = false;
@@ -798,12 +801,12 @@
   }
 
   function releaseSeat(){
-    const mine = state.reservations.find(isMine);
+    const mine = findMine();
     if(!mine) return;
     socket.emit('release', { reservationId: mine.id });
   }
   function cancelReservation(){
-    const mine = state.reservations.find(isMine);
+    const mine = findMine();
     if(!mine) return;
     if(!confirm('예약을 취소하시겠어요?')) return;
     socket.emit('cancelReservation', { reservationId: mine.id, className: me.className, number: me.number });
@@ -829,7 +832,7 @@
     return picked;
   }
   function pickSeat(seatId){
-    const mine = state.reservations.find(isMine);
+    const mine = findMine();
     if(!mine || !mine.canSelect || !isLeader(mine)) return;
     const picked = contiguousFrom(seatId, mine.size);
     if(!picked){ showToast('자리가 부족합니다'); return; }
@@ -839,6 +842,12 @@
   }
   function isMine(r){
     return r.members.some(m => m.className === me.className && m.number === me.number);
+  }
+  // 진행 중인 예약을 먼저, 없으면 퇴식 완료 기록. 시간 초과(expired)는 다시 예약할 수 있으므로 제외
+  function findMine(){
+    const list = state.reservations.filter(isMine);
+    return list.find(r => r.status === 'waiting' || r.status === 'assigned')
+      || list.find(r => r.status === 'released');
   }
   // 차례 여부는 순번이 아니라 "배정된 좌석이 있는지"로 판단한다 (우선 확보 예약 포함)
   function hasPendingSeats(r){
@@ -853,7 +862,7 @@
   function startCountdownDisplay(){
     if(countdownInterval) return;
     countdownInterval = setInterval(() => {
-      const mineNow = state && state.reservations.find(isMine);
+      const mineNow = state && findMine();
       if(!mineNow || !mineNow.turnDeadline){
         document.getElementById('turnCountdown').textContent = '';
         return;
@@ -936,7 +945,7 @@
 
   function render(){
     if(!state) return;
-    const mine = state.reservations.find(isMine);
+    const mine = findMine();
     const myPendingGroup = (state.pendingGroups || []).find(
       g => g.members.some(m => m.className === me.className && m.number === me.number)
     );
@@ -956,9 +965,10 @@
       document.getElementById('statusChip').className = 'chip ' + chipClass;
       document.getElementById('releaseBtn').style.display = mine.status === 'assigned' ? 'block' : 'none';
     } else {
+      const timedOut = state.reservations.some(r => r.status === 'expired' && isMine(r));
       document.getElementById('myQueueNum').textContent = '-';
-      document.getElementById('statusChip').textContent = '예약 전';
-      document.getElementById('statusChip').className = 'chip chip-orange';
+      document.getElementById('statusChip').textContent = timedOut ? '시간 초과' : '예약 전';
+      document.getElementById('statusChip').className = 'chip ' + (timedOut ? 'chip-danger' : 'chip-orange');
       document.getElementById('releaseBtn').style.display = 'none';
     }
 
@@ -969,6 +979,13 @@
         !state.adminStarted ? '예약 받는 중이에요' :
         state.currentTurnIndex === -2 ? '대기열이 모두 처리됐어요' :
         `현재 진행 순번: ${state.currentTurnIndex + 1}번`;
+    }
+    const servingEl = document.getElementById('currentServingText');
+    if(mine && mine.status === 'assigned' && mine.releaseAt){
+      const at = new Date(mine.releaseAt).toLocaleTimeString('ko-KR', { hour:'numeric', minute:'2-digit' });
+      servingEl.textContent = `${at}에 자동으로 퇴식 처리돼요`;
+    } else if(!mine && state.reservations.some(r => r.status === 'expired' && isMine(r))){
+      servingEl.textContent = '인증 시간이 지났어요. 다시 예약하면 맨 뒤 순번이에요';
     }
 
     const selectCard = document.getElementById('selectCard');
@@ -1004,6 +1021,8 @@
         : iAmGroupLeader ? `모둠 예약 (${myPendingGroup.members.length}명)`
         : '모둠장만 예약 가능';
     } else {
+      document.getElementById('alreadyText').textContent = mine.status === 'released'
+        ? '오늘 식사를 마쳤어요. 내일 다시 예약할 수 있어요.' : '이미 예약을 하셨습니다.';
       const cancelBtn = document.getElementById('cancelBtn');
       if(cancelBtn){
         cancelBtn.style.display = (mine && mine.status === 'waiting') ? 'block' : 'none';
@@ -1088,6 +1107,7 @@
       let tagClass = 'wait', tagText = '대기중';
       if(r.status === 'assigned'){ tagClass='ok'; tagText=`배정 (${r.seatIds.join(',')})`; }
       else if(r.status === 'released'){ tagClass='ok'; tagText='퇴식 완료'; }
+      else if(r.status === 'expired'){ tagClass='skip'; tagText='시간 초과'; }
       else if(hasPendingSeats(r)){ tagClass='skip'; tagText=`대기중 QR: ${r.pendingSeatIds.join(',')}`; }
       else if(r.heldSeatIds && r.heldSeatIds.length){ tagClass='ok'; tagText=`자리 예약: ${r.heldSeatIds.join(',')}`; }
       else if(r.priorityLocked){ tagClass='skip'; tagText='우선확보 대기'; }
