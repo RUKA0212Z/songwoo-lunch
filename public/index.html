@@ -149,7 +149,7 @@
   #toast{
     position:absolute; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
     background:var(--ink); color:#fff; padding:12px 22px; border-radius:30px;
-    font-size:13px; font-weight:600; opacity:0; transition:.3s; z-index:60; white-space:nowrap; pointer-events:none;
+    font-size:13px; font-weight:600; opacity:0; transition:.3s; z-index:210; white-space:nowrap; pointer-events:none;
     box-shadow:0 8px 20px rgba(0,0,0,.2);
   }
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
@@ -212,6 +212,27 @@
   .map-legend{ display:flex; gap:14px; padding:14px 20px; font-size:11.5px; color:var(--sub); font-weight:600; flex-wrap:wrap; }
   .map-legend span{ display:flex; align-items:center; gap:6px; }
   .map-legend .dot{width:10px; height:10px; border-radius:4px; display:inline-block;}
+
+  /* ---------- 설치 방법 튜토리얼 ---------- */
+  #tutorial{display:none; position:absolute; inset:0; z-index:150; background:var(--bg); flex-direction:column;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 16px);}
+  #tutorial.active{display:flex;}
+  .tut-head{display:flex; justify-content:space-between; align-items:center;}
+  .tut-head h3{font-size:17px; font-weight:800; color:var(--ink);}
+  .tut-head button{border:none; background:none; font-size:22px; color:var(--sub); padding:4px 8px; cursor:pointer;}
+  #tutTabs{display:flex; gap:8px; margin:12px 0;}
+  #tutTabs .btn{padding:11px;}
+  .tut-body{flex:1; overflow-y:auto; display:flex; flex-direction:column; align-items:center; text-align:center; padding:8px 0;}
+  .tut-count{font-size:12px; font-weight:700; color:var(--primary); margin-bottom:10px;}
+  .tut-icon{width:112px; height:112px; flex-shrink:0; border-radius:28px; background:#fff; box-shadow:0 8px 22px rgba(0,0,0,.08);
+    display:flex; align-items:center; justify-content:center; font-size:50px; color:#1677ff; margin:6px 0 18px;}
+  .tut-title{font-size:19px; font-weight:800; color:var(--ink); margin-bottom:8px; word-break:keep-all;}
+  .tut-desc{font-size:14px; color:#7d6461; line-height:1.6; word-break:keep-all;}
+  .tut-desc b{color:var(--ink);}
+  .tut-body .btn{margin-top:14px; flex-shrink:0;}
+  .tut-dots{display:flex; justify-content:center; gap:6px; margin:10px 0;}
+  .tut-dots i{width:7px; height:7px; border-radius:4px; background:#e3cfc8;}
+  .tut-dots i.on{width:18px; background:var(--primary);}
 </style>
 </head>
 <body>
@@ -230,6 +251,7 @@
       <div class="login-tabs">
         <button class="btn btn-primary" onclick="login(false)">학생으로 입장</button>
       </div>
+      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">📲 앱처럼 설치하는 방법</button>
       <div id="adminSecretBox" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--line);">
         <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
         <button class="btn btn-outline" style="margin-top:10px;" onclick="tryAdminLogin()">관리자 인증</button>
@@ -253,9 +275,8 @@
 
       <div class="card" id="installCard" style="display:none; margin-top:14px;">
         <h2>📲 앱처럼 설치하기</h2>
-        <div class="hero-sub" id="installText" style="margin-bottom:12px;"></div>
-        <button class="btn btn-primary" id="installBtn" style="display:none;" onclick="installApp()">홈 화면에 앱 설치</button>
-        <button class="btn btn-ghost" onclick="dismissInstall()">다시 보지 않기</button>
+        <div class="hero-sub" style="margin-bottom:12px;">홈 화면에 설치하면 바로 열 수 있어요. 아이폰은 설치해야 알림을 받아요.</div>
+        <button class="btn btn-primary" onclick="openTutorial()">설치 방법 보기</button>
       </div>
 
       <div class="hero-card">
@@ -399,6 +420,23 @@
       <div id="pinError" style="color:var(--danger); font-size:12.5px; margin-top:8px; min-height:16px;"></div>
       <button class="btn btn-primary" style="margin-top:10px;" onclick="submitPin()">확인</button>
       <button class="btn btn-ghost" onclick="cancelPin()">취소</button>
+    </div>
+  </div>
+
+  <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutHeading">
+    <div class="tut-head">
+      <h3 id="tutHeading">설치 방법</h3>
+      <button onclick="closeTutorial()" aria-label="닫기">✕</button>
+    </div>
+    <div id="tutTabs">
+      <button class="btn" id="tutTabIos" onclick="showTutorial('ios', 0)">🍎 아이폰</button>
+      <button class="btn" id="tutTabAndroid" onclick="showTutorial('android', 0)">🤖 안드로이드</button>
+    </div>
+    <div class="tut-body" id="tutBody"></div>
+    <div class="tut-dots" id="tutDots"></div>
+    <div class="two-col">
+      <button class="btn btn-outline" id="tutPrev" onclick="showTutorial(tutOs, tutStep - 1)">이전</button>
+      <button class="btn btn-primary" id="tutNext" onclick="nextTutorial()">다음</button>
     </div>
   </div>
 
@@ -1232,30 +1270,87 @@
   function isStandalone(){
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
-  function installDismissed(){
-    try{ return localStorage.getItem('lunchInstallDismissed') === '1'; }catch(e){ return false; }
+  const ua = navigator.userAgent;
+  const isIOSDevice = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  // 카카오톡 같은 앱 안의 브라우저에서는 홈 화면에 설치할 수 없다
+  const isInAppBrowser = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(ua);
+
+  const APP_STEPS = [
+    { icon:'🍽️', title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>학생으로 입장</b>해요. PIN 4자리도 입력해요.' },
+    { icon:'🔔', title:'알림을 켜요', desc:'홈 화면의 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요. 칸이 사라지면 끝이에요!' },
+  ];
+  const TUTORIAL = {
+    ios: [
+      { icon:'🧭', title:'사파리로 열어요', desc:'<b>사파리</b>(파란 나침반)에서 이 사이트를 열어주세요.<br>아이폰은 iOS 16.4 이상이어야 알림이 와요.' },
+      { icon:'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
+        title:'공유 버튼을 눌러요', desc:'화면 아래의 <b>공유 버튼</b>(네모에서 위로 화살표)을 눌러요.<br>안 보이면 <b>⋯</b>을 먼저 누른 뒤 <b>공유</b>를 눌러요.' },
+      { icon:'➕', title:'"홈 화면에 추가"를 눌러요', desc:'나온 목록을 <b>위로 밀어 올리면</b> 보여요.' },
+      { icon:'✅', title:'"추가"를 눌러요', desc:'오른쪽 위의 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.' },
+      ...APP_STEPS,
+    ],
+    android: [
+      { icon:'🌐', title:'크롬으로 열어요', desc:'<b>크롬</b>에서 이 사이트를 열어주세요.' },
+      { icon:'⋮', title:'메뉴를 눌러요', desc:'오른쪽 위의 <b>⋮</b> 버튼을 눌러요.<br>아래에 <b>바로 설치</b> 버튼이 보이면 그걸 눌러도 돼요.' },
+      { icon:'➕', title:'"홈 화면에 추가"를 눌러요', desc:'<b>앱 설치</b>라고 써 있을 수도 있어요. 이어서 <b>설치</b>를 눌러요.' },
+      ...APP_STEPS,
+    ],
+  };
+
+  let tutOs = 'ios';
+  let tutStep = 0;
+  function openTutorial(){
+    showTutorial(isIOSDevice ? 'ios' : 'android', 0);
+    document.getElementById('tutorial').classList.add('active');
   }
-  function dismissInstall(){
-    try{ localStorage.setItem('lunchInstallDismissed', '1'); }catch(e){}
-    document.getElementById('installCard').style.display = 'none';
-  }
-  function showInstallCard(){
-    if(isStandalone() || installDismissed()) return;
-    const ua = navigator.userAgent;
-    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-    const textEl = document.getElementById('installText');
-    const btn = document.getElementById('installBtn');
-    if(isIOS){
-      textEl.textContent = '사파리 아래쪽의 공유 버튼(□↑)을 누르고 "홈 화면에 추가"를 선택하면 앱처럼 설치돼요.';
-      btn.style.display = 'none';
-    } else if(deferredInstallPrompt){
-      textEl.textContent = '홈 화면에 설치하면 앱처럼 바로 열 수 있어요.';
-      btn.style.display = 'flex';
-    } else {
-      textEl.textContent = '브라우저 메뉴(⋮)에서 "앱 설치" 또는 "홈 화면에 추가"를 선택하면 앱처럼 설치돼요.';
-      btn.style.display = 'none';
+  function closeTutorial(){ document.getElementById('tutorial').classList.remove('active'); }
+  function showTutorial(os, step){
+    tutOs = os;
+    const body = document.getElementById('tutBody');
+    const inApp = isInAppBrowser;
+    document.getElementById('tutTabs').style.display = inApp ? 'none' : 'flex';
+    document.getElementById('tutDots').style.display = inApp ? 'none' : 'flex';
+    document.getElementById('tutPrev').style.display = inApp ? 'none' : 'flex';
+    if(inApp){
+      body.innerHTML = `<div class="tut-icon">↗️</div>
+        <div class="tut-title">다른 브라우저로 열어주세요</div>
+        <div class="tut-desc">지금은 카카오톡 같은 앱 안에서 열려 있어 설치할 수 없어요.<br><b>${isIOSDevice ? '사파리' : '크롬'}</b>에서 주소를 열어주세요.</div>
+        ${/KAKAOTALK/i.test(ua) ? '<button class="btn btn-primary" onclick="openExternalBrowser()">브라우저로 열기</button>' : ''}
+        <button class="btn btn-outline" onclick="copyAddress()">주소 복사</button>
+        <div class="tut-desc" style="margin-top:10px; user-select:all;">${esc(location.origin)}</div>`;
+      document.getElementById('tutNext').textContent = '닫기';
+      return;
     }
-    document.getElementById('installCard').style.display = 'block';
+    const steps = TUTORIAL[os];
+    tutStep = Math.min(Math.max(step, 0), steps.length - 1);
+    const cur = steps[tutStep];
+    document.getElementById('tutTabIos').className = 'btn ' + (os === 'ios' ? 'btn-primary' : 'btn-outline');
+    document.getElementById('tutTabAndroid').className = 'btn ' + (os === 'android' ? 'btn-primary' : 'btn-outline');
+    body.innerHTML = `<div class="tut-count">${tutStep + 1} / ${steps.length}</div>
+      <div class="tut-icon">${cur.icon}</div>
+      <div class="tut-title">${cur.title}</div>
+      <div class="tut-desc">${cur.desc}</div>
+      ${os === 'android' && tutStep < 3 && deferredInstallPrompt ? '<button class="btn btn-primary" onclick="installApp()">바로 설치</button>' : ''}`;
+    document.getElementById('tutDots').innerHTML = steps.map((_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
+    document.getElementById('tutPrev').disabled = tutStep === 0;
+    document.getElementById('tutNext').textContent = tutStep === steps.length - 1 ? '완료' : '다음';
+  }
+  function nextTutorial(){
+    if(isInAppBrowser || tutStep === TUTORIAL[tutOs].length - 1) closeTutorial();
+    else showTutorial(tutOs, tutStep + 1);
+  }
+  function openExternalBrowser(){
+    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  }
+  function copyAddress(){
+    const fail = () => showToast('복사하지 못했어요. 아래 주소를 길게 눌러 복사하세요');
+    if(!navigator.clipboard) return fail();
+    navigator.clipboard.writeText(location.origin).then(() => showToast('주소를 복사했어요'), fail);
+  }
+  // 설치한 앱으로 열었으면 안내를 숨긴다
+  function showInstallCard(){
+    const show = !isStandalone();
+    document.getElementById('installCard').style.display = show ? 'block' : 'none';
+    document.getElementById('loginTutorialBtn').style.display = show ? 'flex' : 'none';
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -1265,13 +1360,14 @@
   window.addEventListener('appinstalled', () => {
     deferredInstallPrompt = null;
     document.getElementById('installCard').style.display = 'none';
+    closeTutorial();
   });
   async function installApp(){
     if(!deferredInstallPrompt) return;
     deferredInstallPrompt.prompt();
     await deferredInstallPrompt.userChoice;
     deferredInstallPrompt = null;
-    document.getElementById('installCard').style.display = 'none';
+    closeTutorial();
   }
   if('serviceWorker' in navigator){
     window.addEventListener('load', () => {
