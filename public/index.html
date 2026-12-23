@@ -1191,11 +1191,21 @@
     }catch(e){ console.error(e); }
     updatePushCard();
   }
+  function sameServerKey(sub, key){
+    const old = sub.options && sub.options.applicationServerKey;
+    if(!old) return false;
+    const a = new Uint8Array(old);
+    return a.length === key.length && a.every((v, i) => v === key[i]);
+  }
   async function ensurePushSubscribed(withToast){
     try{
       const reg = await navigator.serviceWorker.ready;
       const opts = { userVisibleOnly: true, applicationServerKey: urlB64ToU8(pushKey) };
       let sub = await reg.pushManager.getSubscription();
+      if(sub && !sameServerKey(sub, opts.applicationServerKey)){
+        await sub.unsubscribe();
+        sub = null;
+      }
       if(!sub){
         sub = await reg.pushManager.subscribe(opts);
       }

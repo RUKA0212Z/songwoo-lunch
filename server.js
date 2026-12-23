@@ -76,18 +76,18 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 // ===== 푸시 알림 (웹 푸시) =====
-// VAPID 키가 없으면 알림 기능만 꺼지고 나머지는 정상 동작한다.
-// 키 만들기: npx web-push generate-vapid-keys
-const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
-const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:admin@songwoo-lunch.invalid';
-let pushEnabled = !!(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
-if (pushEnabled) {
-  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); }
-  catch (e) { console.error('[경고] VAPID 키가 올바르지 않아 푸시 알림을 끕니다:', e.message); pushEnabled = false; }
-} else {
-  console.warn('[안내] VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY 가 없어 푸시 알림이 비활성화됩니다. (npx web-push generate-vapid-keys)');
+// VAPID 키가 환경변수에 없으면 서버가 켜질 때 새로 만든다. 알림 구독도 메모리에만 있어 지금은 문제없다.
+// 구독을 DB 에 저장하게 되면(로드맵 15) 고정 키를 환경변수로 넣어야 한다.
+let VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+let VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
+  ({ publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY } = webpush.generateVAPIDKeys());
+  console.log('[안내] VAPID 환경변수가 없어 임시 키를 만들었습니다.');
 }
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || process.env.RENDER_EXTERNAL_URL || 'mailto:admin@songwoo-lunch.invalid';
+let pushEnabled = true;
+try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); }
+catch (e) { console.error('[경고] VAPID 설정이 올바르지 않아 푸시 알림을 끕니다:', e.message); pushEnabled = false; }
 const MAX_PUSH_SUBS = 5;
 
 app.get('/api/push-key', (req, res) => {
