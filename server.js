@@ -6,7 +6,12 @@ const webpush = require('web-push');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 10 * 1024 }); // 비정상적으로 큰 요청 차단
+const io = new Server(server, {
+  maxHttpBufferSize: 10 * 1024, // 비정상적으로 큰 요청 차단
+  // 전체 상태는 반복이 많아 압축하면 크게 줄어든다 (Render 무료는 전송량이 제한됨).
+  // 무료 서버의 CPU, 메모리를 아끼려고 가장 빠른 단계로 압축하고 연결별 압축 상태는 남기지 않는다.
+  perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true, zlibDeflateOptions: { level: 1 } },
+});
 
 // 예기치 못한 오류로 서버 전체가 내려가지 않도록 기록만 남기고 계속 동작
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
@@ -521,8 +526,8 @@ function handleTurnTimeout(resId) {
   broadcastState();
 }
 
-function broadcastState() {
-  io.emit('state', {
+function stateSnapshot() {
+  return {
     seats,
     reservations: reservations.map(r => ({
       id: r.id, className: r.className, number: r.number, name: r.name, type: r.type,
@@ -540,7 +545,11 @@ function broadcastState() {
     adminStarted,
     reservationsOpen,
     serverNow: Date.now(), // 폰 시계가 틀려도 남은 시간이 맞도록
-  });
+  };
+}
+
+function broadcastState() {
+  io.emit('state', stateSnapshot());
   try { dispatchPushes(); } catch (e) { console.error('[push dispatch]', e); }
 }
 
@@ -700,7 +709,7 @@ io.on('connection', (socket) => {
     }
   });
 
-  broadcastState();
+  socket.emit('state', stateSnapshot()); // 새로 접속한 사람에게만 보낸다
 
   safeOn('reserve:solo', () => {
     const user = authed('reserve:error');
