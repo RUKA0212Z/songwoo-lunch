@@ -436,6 +436,7 @@
   let me = { className:'', number:'', name:'', isAdmin:false };
   let socket = null;
   let state = null;
+  const SOCKET_OPTS = { auth: { gz: typeof DecompressionStream === 'function' } };
   let clockOffset = 0; // 서버 시각 - 폰 시각
   let prevMyStatus = null;
   let prevMyLocked = false;
@@ -456,7 +457,15 @@
 
   // 학생/관리자 소켓이 공통으로 쓰는 이벤트 핸들러
   function bindCommonHandlers(sock){
-    sock.on('state', (s) => { state = s; clockOffset = s.serverNow - Date.now(); render(); });
+    const applyState = (s) => { state = s; clockOffset = s.serverNow - Date.now(); render(); };
+    sock.on('state', applyState);
+    let stateQueue = Promise.resolve(); // 압축을 푸는 동안에도 받은 순서대로 적용
+    sock.on('state:gz', (buf) => {
+      stateQueue = stateQueue.then(async () => {
+        const stream = new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+        applyState(await new Response(stream).json());
+      }).catch((e) => console.error('상태 압축 해제 실패', e));
+    });
     sock.on('group:created', ({ code }) => { showToast(`모둠 코드 발급: ${code}`); closeModal('modalGroup'); });
     sock.on('group:joinError', (msg) => showToast(msg));
     sock.on('group:submitError', (msg) => showToast(msg));
@@ -476,7 +485,7 @@
 
   // 관리자: 비밀번호로 로그인하거나(password), 저장된 토큰으로 복구한다(resume)
   function connectAdmin(password){
-    const adminSocket = io();
+    const adminSocket = io(SOCKET_OPTS);
     let ready = false;
 
     adminSocket.on('connect', () => {
@@ -544,7 +553,7 @@
 
     // 화면 입장은 서버가 신원을 확인한 뒤(auth:result ok)에 한다
     if(!socket){
-      socket = io();
+      socket = io(SOCKET_OPTS);
       bindCommonHandlers(socket);
       bindStudentAuth(socket);
     } else if(socket.connected){

@@ -2,16 +2,12 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const webpush = require('web-push');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, {
-  maxHttpBufferSize: 10 * 1024, // 비정상적으로 큰 요청 차단
-  // 전체 상태는 반복이 많아 압축하면 크게 줄어든다 (Render 무료는 전송량이 제한됨).
-  // 무료 서버의 CPU, 메모리를 아끼려고 가장 빠른 단계로 압축하고 연결별 압축 상태는 남기지 않는다.
-  perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true, zlibDeflateOptions: { level: 1 } },
-});
+const io = new Server(server, { maxHttpBufferSize: 10 * 1024 }); // 비정상적으로 큰 요청 차단
 
 // 예기치 못한 오류로 서버 전체가 내려가지 않도록 기록만 남기고 계속 동작
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
@@ -548,8 +544,14 @@ function stateSnapshot() {
   };
 }
 
+// 전체 상태는 반복이 많아 압축하면 크게 줄어든다 (Render 무료는 전송량이 제한됨).
+// Render 앞단이 웹소켓 압축을 빼 버려서 직접 압축한다. 압축을 못 푸는 옛 브라우저에는 그대로 보낸다.
+const packState = () => zlib.gzipSync(JSON.stringify(stateSnapshot()), { level: 6 });
+
 function broadcastState() {
-  io.emit('state', stateSnapshot());
+  const rooms = io.sockets.adapter.rooms;
+  if (rooms.has('gz')) io.to('gz').emit('state:gz', packState()); // 한 번만 압축해서 모두에게
+  if (rooms.has('plain')) io.to('plain').emit('state', stateSnapshot());
   try { dispatchPushes(); } catch (e) { console.error('[push dispatch]', e); }
 }
 
@@ -709,7 +711,14 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.emit('state', stateSnapshot()); // 새로 접속한 사람에게만 보낸다
+  // 새로 접속한 사람에게만 지금 상태를 보낸다
+  if (socket.handshake.auth && socket.handshake.auth.gz === true) {
+    socket.join('gz');
+    socket.emit('state:gz', packState());
+  } else {
+    socket.join('plain');
+    socket.emit('state', stateSnapshot());
+  }
 
   safeOn('reserve:solo', () => {
     const user = authed('reserve:error');
