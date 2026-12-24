@@ -831,13 +831,14 @@
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const code = jsQR(imageData.data, imageData.width, imageData.height);
 
-      if(code){
-        const seatId = code.data.trim().toUpperCase().replace('SEAT-', '');
+      // jsQR 은 QR 이 아닌 무늬를 빈 값으로 읽을 때가 있다. 좌석 QR 형식일 때만 인증을 시도한다.
+      const seat = code && /^(?:SEAT-)?([A-O]\d{1,2})$/.exec(code.data.trim().toUpperCase());
+      if(seat){
         awaitingConfirm = true;
         statusEl.textContent = '확인 중...';
-        confirmSeatNow(seatId);
+        confirmSeatNow(seat[1]);
       } else {
-        statusEl.textContent = 'QR을 화면 안에 맞춰주세요';
+        statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : 'QR을 화면 안에 맞춰주세요';
       }
     }
     scanRAF = requestAnimationFrame(() => scanLoop(gen));
