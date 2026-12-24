@@ -486,6 +486,16 @@
   #mealCard.folded #mealFold{grid-template-rows:0fr; transition:grid-template-rows .38s cubic-bezier(.5,0,.2,1);}
   #mealCard.folded #mealFold > div > *{opacity:0; transform:translateY(-14px) scale(.96);}
   @media (prefers-reduced-motion:reduce){ #mealFold, #mealFold > div > *, #mealToggle, #mealToggle svg{transition:none !important;} }
+  /* ---------- 확인 창 ---------- */
+  #askPopup{display:none; position:absolute; inset:0; z-index:220; background:rgba(59,34,38,.45); align-items:center; justify-content:center; padding:28px; word-break:keep-all;}
+  #askPopup.active{display:flex;}
+  .ask-box{width:100%; max-width:340px; background:#fff; border-radius:28px; padding:28px 20px 18px; text-align:center; box-shadow:0 20px 50px rgba(59,34,38,.25); animation:popIn .45s cubic-bezier(.34,1.45,.64,1) backwards;}
+  .ask-box h3{font-size:19px; font-weight:800; color:var(--ink); line-height:1.45;}
+  .ask-box p{font-size:14px; color:#8a6a65; line-height:1.6; margin-top:8px; white-space:pre-line;}
+  .ask-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:22px;}
+  .ask-btns .btn{margin:0; min-height:50px; padding:12px 8px;}
+  #askOk.danger{background:#e0575b;}
+  @media (prefers-reduced-motion:reduce){ .ask-box{animation:none;} }
 </style>
 </head>
 <body>
@@ -791,6 +801,17 @@
       <div class="sound-note"><b>폰을 소리 모드로 바꿔주세요</b>무음이면 내 차례를 놓칠 수 있어요</div>
       <div id="notifList"></div>
       <div class="meal-foot"><button class="btn btn-primary" onclick="closeNotifHelp()">확인</button></div>
+    </div>
+  </div>
+
+  <div id="askPopup" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText" onclick="if(event.target===this) answerAsk(false)">
+    <div class="ask-box">
+      <h3 id="askTitle"></h3>
+      <p id="askText"></p>
+      <div class="ask-btns">
+        <button class="btn btn-outline" id="askNo" onclick="answerAsk(false)">취소</button>
+        <button class="btn btn-primary" id="askOk" onclick="answerAsk(true)">확인</button>
+      </div>
     </div>
   </div>
 
@@ -1177,6 +1198,25 @@
   try{ setMealFolded(!!localStorage.getItem('lunchMealFolded')); }catch(e){}
   // 메뉴가 처음 보이거나 화면 크기가 바뀌면 움직임 없이 제자리에 둔다
   new ResizeObserver(() => moveNavDot(false)).observe(document.querySelector('.navbar'));
+  // 브라우저 기본 확인 창 대신 앱 모양의 확인 창. await ask(...) 가 확인이면 true
+  let askDone = null;
+  function ask(title, text, okText, danger, noText){
+    if(askDone) askDone(false);
+    document.getElementById('askTitle').textContent = title;
+    document.getElementById('askText').textContent = text;
+    document.getElementById('askText').style.display = text ? 'block' : 'none';
+    const ok = document.getElementById('askOk');
+    ok.textContent = okText || '확인';
+    ok.classList.toggle('danger', !!danger);
+    document.getElementById('askNo').textContent = noText || '취소';
+    document.getElementById('askPopup').classList.add('active');
+    return new Promise((resolve) => { askDone = resolve; });
+  }
+  function answerAsk(yes){
+    document.getElementById('askPopup').classList.remove('active');
+    const done = askDone; askDone = null;
+    if(done) done(yes);
+  }
   function openModal(id){ document.getElementById(id).classList.add('active'); }
   function closeModal(id){ document.getElementById(id).classList.remove('active'); }
   let groupTab = 'create';
@@ -1243,22 +1283,22 @@
     if(!myPendingGroup){ showToast('먼저 모둠을 생성하거나 참여하세요'); return; }
     if(!await requirePush()) return;
     const members = myPendingGroup.members;
-    if(!confirm(`${members.length}명으로 확정합니다.\n${members.map(m => m.name).join(', ')}\n확정한 뒤에는 인원을 바꿀 수 없어요.`)) return;
+    if(!await ask(`${members.length}명으로 확정할까요?`, `${members.map(m => m.name).join(', ')}\n확정한 뒤에는 인원을 바꿀 수 없어요.`, '확정하기')) return;
     socket.emit('group:submit', { code: myPendingGroup.code, className: me.className, number: me.number });
   }
-  function leaveGroup(){
+  async function leaveGroup(){
     const myPendingGroup = (state.pendingGroups || []).find(
       g => g.members.some(m => m.className === me.className && m.number === me.number)
     );
     if(!myPendingGroup) return;
-    if(!confirm('모둠에서 나가시겠어요?')) return;
+    if(!await ask('모둠에서 나갈까요?', '', '나가기')) return;
     socket.emit('group:leave', { code: myPendingGroup.code, className: me.className, number: me.number });
   }
   function adminOpenReservations(){ socket.emit('admin:openReservations'); }
   function adminStart(){ socket.emit('admin:start'); }
-  function adminWipe(){
-    if(!confirm('모든 데이터를 삭제할까요?\n학생 PIN, 알림 설정, 예약, 모둠, 좌석이 전부 지워져요.')) return;
-    if(!confirm('되돌릴 수 없어요. 정말 삭제할까요?')) return;
+  async function adminWipe(){
+    if(!await ask('모든 데이터를 삭제할까요?', '학생 PIN, 알림 설정, 예약, 모둠, 좌석이 전부 지워져요.', '삭제', true)) return;
+    if(!await ask('정말 삭제할까요?', '되돌릴 수 없어요.', '삭제', true)) return;
     socket.emit('admin:wipe');
   }
   function adminPrintQr(){ socket.emit('admin:qr'); }
@@ -1270,13 +1310,13 @@
       `<div class="qr-card"><b>${esc(c.id)}</b>${c.svg}</div>`).join('')}</div>`).join('');
     window.print();
   }
-  function adminReset(){
-    if(!confirm('전체 초기화할까요?\n모든 예약, 모둠, 좌석이 지워져요. (학생 PIN은 남아요)')) return;
+  async function adminReset(){
+    if(!await ask('전체 초기화할까요?', '모든 예약, 모둠, 좌석이 지워져요.\n학생 PIN은 남아요.', '초기화', true)) return;
     socket.emit('admin:reset');
   }
-  function adminResetAccount(){
+  async function adminResetAccount(){
     const className = resetClassSel.value, number = resetNumSel.value;
-    if(!confirm(`${className}반 ${number}번 학생의 PIN을 초기화할까요?\n그 학생은 다시 PIN을 정해야 해요.`)) return;
+    if(!await ask(`${className}반 ${number}번 PIN을 초기화할까요?`, '그 학생은 다시 PIN을 정해야 해요.', '초기화', true)) return;
     socket.emit('admin:resetAccount', { className, number });
   }
 
@@ -1395,10 +1435,10 @@
     if(!mine) return;
     socket.emit('release', { reservationId: mine.id });
   }
-  function cancelReservation(){
+  async function cancelReservation(){
     const mine = findMine();
     if(!mine) return;
-    if(!confirm(mine.members.length > 1 ? '예약을 취소하시겠어요?\n내 예약만 취소되고 다른 모둠원은 그대로예요.' : '예약을 취소하시겠어요?')) return;
+    if(!await ask('예약을 취소할까요?', mine.members.length > 1 ? '내 예약만 취소되고 다른 모둠원은 그대로예요.' : '', '예약 취소', true, '그대로 두기')) return;
     socket.emit('cancelReservation', { reservationId: mine.id, className: me.className, number: me.number });
   }
 
@@ -1421,13 +1461,13 @@
     }
     return picked;
   }
-  function pickSeat(seatId){
+  async function pickSeat(seatId){
     const mine = findMine();
     if(!mine || !mine.canSelect || !isLeader(mine)) return;
     const picked = contiguousFrom(seatId, mine.size);
     if(!picked){ showToast('자리가 부족합니다'); return; }
     const label = picked.length > 1 ? `${picked[0]} ~ ${picked[picked.length-1]} (${picked.length}석)` : picked[0];
-    if(!confirm(`${label} 자리로 확정할까요?\n확정하면 바꿀 수 없어요.`)) return;
+    if(!await ask(`${label} 자리로 확정할까요?`, '확정하면 바꿀 수 없어요.', '확정하기')) return;
     socket.emit('seat:select', { reservationId: mine.id, seatId, className: me.className, number: me.number });
   }
   function isMine(r){
