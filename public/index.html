@@ -92,6 +92,23 @@
   .intro-step b{display:block; font-size:15px; line-height:28px; color:var(--ink);}
   .intro-step span{font-size:13px; line-height:1.5; color:#8a6a65; word-break:keep-all;}
   #introNote{display:none; font-size:13px; font-weight:700; color:#8a6a65; text-align:center; margin-bottom:10px;}
+  .intro-meal{display:flex; align-items:center; justify-content:space-between; margin:14px 20px 0; padding:16px 16px 16px 22px; background:var(--card); border-radius:var(--radius-lg); box-shadow:0 4px 14px rgba(230,68,79,.08);}
+  .intro-meal b{display:block; font-size:16px; color:var(--ink);}
+  .intro-meal span{font-size:13px; color:#8a6a65;}
+  .intro-meal button{min-width:72px; min-height:44px; border:none; border-radius:14px; background:var(--primary); color:#fff; font-size:14px; font-weight:700; cursor:pointer;}
+  #mealPopup{display:none; position:absolute; inset:0; z-index:130; background:rgba(59,34,38,.55); align-items:center; justify-content:center; padding:24px;}
+  #mealPopup.active{display:flex;}
+  .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden; animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
+  @keyframes mealIn{from{opacity:0; transform:scale(.95);}}
+  @media (prefers-reduced-motion:reduce){ .meal-box{animation:none;} }
+  .meal-head{flex-shrink:0; padding:24px; background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%); color:#fff;}
+  .meal-head span{font-size:13px; font-weight:700;}
+  .meal-head h3{font-size:24px; font-weight:800; margin-top:4px;}
+  #mealPopupList{overflow-y:auto; padding:8px 24px 4px;}
+  #mealPopupList div{padding:14px 0; border-bottom:1px solid var(--line); font-size:16px; font-weight:600; color:var(--ink); text-align:left; word-break:keep-all;}
+  #mealPopupList div:last-child{border-bottom:none;}
+  .meal-foot{flex-shrink:0; padding:12px 24px 24px;}
+
   .intro-actions{margin-top:auto; padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
 
   .topbar{
@@ -276,6 +293,10 @@
       <div class="intro-step"><i>1</i><div><b>순번 예약</b><span>교실에서 버튼 한 번이면 돼요</span></div></div>
       <div class="intro-step"><i>2</i><div><b>차례가 되면 자리 배정</b><span>알림으로 몇 번 자리인지 알려드려요</span></div></div>
       <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>5분 안에 자리의 QR을 찍어요</span></div></div>
+    </div>
+    <div class="intro-meal">
+      <div><b>오늘 급식</b><span>중식 메뉴</span></div>
+      <button onclick="openMeal()">확인</button>
     </div>
     <div class="intro-actions">
       <div id="introNote">예약은 설치한 앱에서만 가능</div>
@@ -496,6 +517,14 @@
     <div class="two-col">
       <button class="btn btn-outline" id="tutPrev" onclick="showTutorial(tutOs, tutStep - 1)">이전</button>
       <button class="btn btn-primary" id="tutNext" onclick="nextTutorial()">다음</button>
+    </div>
+  </div>
+
+  <div id="mealPopup" role="dialog" aria-modal="true" aria-labelledby="mealPopupDate" onclick="if(event.target===this) closeMeal()">
+    <div class="meal-box">
+      <div class="meal-head"><span>오늘 급식 · 중식</span><h3 id="mealPopupDate"></h3></div>
+      <div id="mealPopupList"></div>
+      <div class="meal-foot"><button class="btn btn-primary" onclick="closeMeal()">닫기</button></div>
     </div>
   </div>
 
@@ -736,6 +765,22 @@
       setTimeout(() => location.reload(), 1500);
     });
   }
+
+  async function openMeal(){
+    const dateEl = document.getElementById('mealPopupDate');
+    const listEl = document.getElementById('mealPopupList');
+    dateEl.textContent = new Date().toLocaleDateString('ko-KR', { month:'long', day:'numeric', weekday:'long', timeZone:'Asia/Seoul' });
+    listEl.innerHTML = '<div>불러오는 중</div>';
+    document.getElementById('mealPopup').classList.add('active');
+    try{
+      const data = await (await fetch('/api/meal')).json();
+      const items = data.menu && data.menu.length ? data.menu : [data.notice || data.error || '급식 정보 없음'];
+      listEl.innerHTML = items.map(item => `<div>${esc(item)}</div>`).join('');
+    }catch(e){
+      listEl.innerHTML = '<div>급식 정보를 불러오지 못했어요</div>';
+    }
+  }
+  function closeMeal(){ document.getElementById('mealPopup').classList.remove('active'); }
 
   async function loadMeal(){
     try{
@@ -1210,6 +1255,7 @@
     if(myTurn){ // 내 차례에는 소개/설치 안내가 인증 화면을 가리지 않게 닫는다
       document.getElementById('intro').classList.remove('active');
       closeTutorial();
+      closeMeal();
     }
     if(!myTurn) scanRetried = false;
     if(myTurn && !scanning && !document.hidden) startScan();

@@ -114,7 +114,7 @@ async function fetchMeal(ymd) {
   const data = await response.json();
   const row = data?.mealServiceDietInfo?.[1]?.row?.[0];
   if (!row) return { date: ymd, menu: [], notice: '오늘은 급식 정보가 없어요' };
-  const menu = row.DDISH_NM.split('<br/>').map(item => item.replace(/\([^)]*\)/g, '').trim());
+  const menu = row.DDISH_NM.split('<br/>').map(item => item.replace(/\([^)]*\)/g, '').replace(/[\s.*]+$/, '').trim());
   return { date: ymd, menu };
 }
 
