@@ -259,7 +259,7 @@ function dispatchPushes() {
       if (r.pushedTurnFor !== r.turnDeadline) {
         r.pushedTurnFor = r.turnDeadline;
         const payload = {
-          title: '내 차례예요! 🍽️',
+          title: '내 차례예요',
           body: `${seatLabel(r.pendingSeatIds)} 자리예요. ${durationText(TURN_TIMEOUT_MS)} 안에 QR을 찍어 인증하세요.`,
           tag: 'turn', urgent: true,
         };
@@ -540,6 +540,7 @@ function stateSnapshot() {
     currentTurnIndex,
     adminStarted,
     reservationsOpen,
+    turnTimeoutMs: TURN_TIMEOUT_MS,
     serverNow: Date.now(), // 폰 시계가 틀려도 남은 시간이 맞도록
   };
 }

@@ -129,25 +129,34 @@
   .menu-list{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
   .menu-item{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px;}
   .menu-item:last-child{border-bottom:none;}
-  .menu-icon{width:30px; height:30px; border-radius:9px; background:var(--orange-soft); display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;}
 
-  #turnAlert{
-    display:none; position:absolute; inset:0; z-index:50;
-    background:linear-gradient(180deg, var(--primary-deep) 0%, #b8323e 100%); color:#fff;
-    flex-direction:column; align-items:center; justify-content:safe center; overflow-y:auto; padding:24px 36px; text-align:center;
-  }
-  #turnAlert > *{flex-shrink:0;}
+  /* ---------- 착석 인증 ---------- */
+  #turnAlert{display:none; position:absolute; inset:0; z-index:50; background:#eef5f5; flex-direction:column; overflow-y:auto;
+    padding:calc(env(safe-area-inset-top,0px) + 24px) 18px calc(env(safe-area-inset-bottom,0px) + 14px); word-break:keep-all;}
   #turnAlert.active{display:flex;}
-  #turnAlert .label{color:#ffd9d3; font-size:13px; letter-spacing:1.5px; font-weight:700;}
-  #turnAlert .seatnum{font-size:38px; font-weight:800; margin:16px 0 8px; letter-spacing:-1px;}
-  #turnAlert .turn-seats{margin:14px 0 0; font-size:12px; font-weight:700; letter-spacing:1px; color:#ffe7e2;}
-  #turnAlert .seat-chip{display:inline-block; margin:6px 4px 0; padding:6px 16px; border-radius:16px; background:rgba(255,255,255,.2); color:#fff; font-size:30px; font-weight:800; letter-spacing:.5px;}
-  #turnAlert .seat-chip.done{background:#fff; color:var(--primary);}
-  .scan-circle{
-    width:150px; height:150px; border-radius:50%; border:2px dashed rgba(255,255,255,.4);
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
-    font-size:12.5px; color:#ffe7e2; margin-bottom:28px; cursor:pointer; font-weight:600;
-  }
+  #turnAlert > *{flex-shrink:0;}
+  .turn-head{display:flex; justify-content:space-between; align-items:center; padding:0 4px; margin-bottom:14px;}
+  .turn-head h2{font-size:20px; font-weight:800; color:var(--ink);}
+  .turn-head span{font-size:13px; font-weight:700; color:#4f6265;}
+  .turn-card{background:#fff; border-radius:var(--radius-lg); padding:18px 20px; box-shadow:0 8px 24px rgba(29,74,80,.08);}
+  .turn-row{display:flex; justify-content:space-between; align-items:center; gap:12px; font-variant-numeric:tabular-nums;}
+  .turn-label{font-size:12px; font-weight:700; color:#6d5a5d; margin-bottom:2px;}
+  .turn-seats{display:flex; flex-wrap:wrap; column-gap:12px;}
+  .turn-seats span{font-size:52px; font-weight:800; line-height:1.1; letter-spacing:-1px; color:var(--primary);}
+  .turn-seats span.done{color:#6d5a5d;}
+  .turn-seats small{font-size:13px; letter-spacing:0; margin-left:3px;}
+  .turn-time{text-align:right; flex-shrink:0;}
+  #turnCountdown{font-size:32px; font-weight:800; color:var(--ink); line-height:1.2; min-width:2.5em;}
+  .turn-bar{height:6px; margin-top:14px; border-radius:3px; background:#e1ecec; overflow:hidden;}
+  #turnBar{height:100%; width:100%; background:var(--seat-pending); transform-origin:left;}
+  .cam-box{position:relative; width:208px; height:208px; margin:26px auto 0;}
+  .cam-box i{position:absolute; width:34px; height:34px; border:4px solid var(--primary); pointer-events:none;}
+  .cam-box .tl{left:0; top:0; border-right:0; border-bottom:0; border-radius:18px 0 0 0;}
+  .cam-box .tr{right:0; top:0; border-left:0; border-bottom:0; border-radius:0 18px 0 0;}
+  .cam-box .bl{left:0; bottom:0; border-right:0; border-top:0; border-radius:0 0 0 18px;}
+  .cam-box .br{right:0; bottom:0; border-left:0; border-top:0; border-radius:0 0 18px 0;}
+  #scanStatus{font-size:14px; font-weight:600; color:#4f6265; text-align:center; margin:18px 0;}
+  #turnAlert .btn-scan{background:var(--primary); color:#fff;}
 
   #toast{
     position:absolute; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
@@ -178,8 +187,7 @@
   .modal-bg.active{display:flex;}
   .modal{background:#fff; width:100%; border-radius:24px 24px 0 0; padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 30px);}
   .modal h3{font-size:17px; margin-bottom:16px; font-weight:800; color:var(--ink);}
-  #scanVideo{width:220px; height:220px; border-radius:20px; object-fit:cover; border:3px solid #fff; margin:16px 0; background:#000;}
-  #scanStatus{font-size:13px; color:#ffd9d3; margin-bottom:14px; min-height:18px;}
+  #scanVideo{position:absolute; left:9px; top:9px; width:190px; height:190px; object-fit:cover; border-radius:12px; background:#241a1c;}
   #scanCanvas{display:none;}
 
   /* ---------- 좌석지도: 드래그 가능한 전체 맵 ---------- */
@@ -254,7 +262,7 @@
       <div class="login-tabs">
         <button class="btn btn-primary" onclick="login(false)">학생으로 입장</button>
       </div>
-      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">📲 앱처럼 설치하는 방법</button>
+      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">앱처럼 설치하는 방법</button>
       <div id="adminSecretBox" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--line);">
         <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
         <button class="btn btn-outline" style="margin-top:10px;" onclick="tryAdminLogin()">관리자 인증</button>
@@ -265,20 +273,20 @@
   <div class="topbar">
     <div class="greet">송우고 급식 예약</div>
     <h1 id="userLabel">오늘의 급식</h1>
-    <button id="reloadBtn" onclick="location.reload()" aria-label="새로고침">↻ 새로고침</button>
+    <button id="reloadBtn" onclick="location.reload()" aria-label="새로고침">새로고침</button>
   </div>
 
   <div class="content-area">
 
     <div class="screen active" id="screen-home">
       <div class="card" id="pushCard" style="display:none; margin-top:14px;">
-        <h2>🔔 내 차례 알림</h2>
+        <h2>내 차례 알림</h2>
         <div class="hero-sub" id="pushText" style="margin-bottom:12px;"></div>
         <button class="btn btn-primary" id="pushBtn" onclick="enablePush()">알림 켜기</button>
       </div>
 
       <div class="card" id="installCard" style="display:none; margin-top:14px;">
-        <h2>📲 앱처럼 설치하기</h2>
+        <h2>앱처럼 설치하기</h2>
         <div class="hero-sub" style="margin-bottom:12px;">홈 화면에 설치하면 바로 열 수 있어요. 아이폰은 설치해야 알림을 받아요.</div>
         <button class="btn btn-primary" onclick="openTutorial()">설치 방법 보기</button>
       </div>
@@ -294,7 +302,7 @@
       </div>
 
       <div class="card" id="selectCard" style="display:none;">
-        <h2>🪑 좌석 선택</h2>
+        <h2>좌석 선택</h2>
         <div class="hero-sub" id="selectText" style="margin-bottom:12px;"></div>
         <button class="btn btn-primary" id="selectGoBtn" onclick="goToMap()">좌석지도에서 고르기</button>
       </div>
@@ -328,7 +336,7 @@
       </div>
 
       <div class="card">
-        <h2>🍱 오늘의 급식</h2>
+        <h2>오늘의 급식</h2>
         <div class="menu-date" id="mealDate">불러오는 중...</div>
         <div class="menu-list" id="mealList"></div>
       </div>
@@ -378,14 +386,22 @@
   </div>
 
   <div id="turnAlert">
-    <div class="label">내 차례입니다</div>
-    <div class="turn-seats" id="turnSeats"></div>
-    <div class="seatnum" id="turnCountdown">5:00</div>
-    <video id="scanVideo" autoplay playsinline muted></video>
+    <div class="turn-head"><h2>착석 인증</h2><span>내 차례예요</span></div>
+    <div class="turn-card">
+      <div class="turn-row">
+        <div><div class="turn-label">내 자리</div><div class="turn-seats" id="turnSeats"></div></div>
+        <div class="turn-time"><div class="turn-label">남은 시간</div><div id="turnCountdown">5:00</div></div>
+      </div>
+      <div class="turn-bar"><div id="turnBar"></div></div>
+    </div>
+    <div class="cam-box">
+      <video id="scanVideo" autoplay playsinline muted></video>
+      <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+    </div>
     <canvas id="scanCanvas"></canvas>
     <div id="scanStatus">카메라 준비 중...</div>
-    <button class="btn btn-outline" style="width:200px; margin-bottom:10px;" onclick="restartScan()">📷 카메라 다시 켜기</button>
-    <button class="btn btn-outline" style="width:200px; border-color:rgba(255,255,255,.3); color:#fff; background:transparent;" onclick="confirmSeatNow()">착석 인증 완료 (임시)</button>
+    <button class="btn btn-scan" onclick="restartScan()">카메라 다시 켜기</button>
+    <button class="btn btn-ghost" onclick="confirmSeatNow()">착석 인증 완료 (임시)</button>
   </div>
 
   <div class="modal-bg" id="modalSolo" onclick="if(event.target===this) closeModal('modalSolo')">
@@ -434,8 +450,8 @@
       <button onclick="closeTutorial()" aria-label="닫기">✕</button>
     </div>
     <div id="tutTabs">
-      <button class="btn" id="tutTabIos" onclick="showTutorial('ios', 0)">🍎 아이폰</button>
-      <button class="btn" id="tutTabAndroid" onclick="showTutorial('android', 0)">🤖 안드로이드</button>
+      <button class="btn" id="tutTabIos" onclick="showTutorial('ios', 0)">아이폰</button>
+      <button class="btn" id="tutTabAndroid" onclick="showTutorial('android', 0)">안드로이드</button>
     </div>
     <div class="tut-body" id="tutBody"></div>
     <div class="tut-dots" id="tutDots"></div>
@@ -693,7 +709,7 @@
       document.getElementById('mealDate').textContent =
         `${data.date.slice(0,4)}년 ${data.date.slice(4,6)}월 ${data.date.slice(6,8)}일 · 중식`;
       listEl.innerHTML = data.menu.map(item =>
-        `<div class="menu-item"><span class="menu-icon">🍽️</span><span>${esc(item)}</span></div>`
+        `<div class="menu-item"><span>${esc(item)}</span></div>`
       ).join('');
     }catch(e){ console.error(e); }
   }
@@ -838,7 +854,7 @@
         statusEl.textContent = '확인 중...';
         confirmSeatNow(seat[1]);
       } else {
-        statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : 'QR을 화면 안에 맞춰주세요';
+        statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : '자리에 붙은 QR을 네모 안에 맞춰주세요';
       }
     }
     scanRAF = requestAnimationFrame(() => scanLoop(gen));
@@ -954,6 +970,7 @@
       const m = Math.floor(remain / 60000);
       const s = Math.floor((remain % 60000) / 1000);
       document.getElementById('turnCountdown').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      document.getElementById('turnBar').style.transform = `scaleX(${Math.min(1, remain / state.turnTimeoutMs)})`;
     }, 500);
   }
 
@@ -1147,10 +1164,8 @@
     document.getElementById('turnAlert').classList.toggle('active', !!myTurn);
     if(myTurn){
       const conf = mine.confirmedSeatIds || [];
-      document.getElementById('turnSeats').innerHTML =
-        '<div>내 자리</div>' +
-        mine.pendingSeatIds.map(id => `<span class="seat-chip${conf.includes(id) ? ' done' : ''}">${esc(id)}${conf.includes(id) ? ' ✓' : ''}</span>`).join('') +
-        '<div style="margin-top:8px;">자리에 앉아 그 자리의 QR을 찍어주세요</div>';
+      document.getElementById('turnSeats').innerHTML = mine.pendingSeatIds.map(id =>
+        `<span class="${conf.includes(id) ? 'done' : ''}">${esc(id)}${conf.includes(id) ? '<small>완료</small>' : ''}</span>`).join('');
     }
     if(!myTurn) scanRetried = false;
     if(myTurn && !scanning && !document.hidden) startScan();
@@ -1310,22 +1325,22 @@
   const isInAppBrowser = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(ua);
 
   const APP_STEPS = [
-    { icon:'🍽️', title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>학생으로 입장</b>해요. PIN 4자리도 입력해요.' },
-    { icon:'🔔', title:'알림을 켜요', desc:'홈 화면의 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요. 칸이 사라지면 끝이에요!' },
+    { title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>학생으로 입장</b>해요. PIN 4자리도 입력해요.' },
+    { title:'알림을 켜요', desc:'홈 화면의 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요. 칸이 사라지면 끝이에요!' },
   ];
   const TUTORIAL = {
     ios: [
-      { icon:'🧭', title:'사파리로 열어요', desc:'<b>사파리</b>(파란 나침반)에서 이 사이트를 열어주세요.<br>아이폰은 iOS 16.4 이상이어야 알림이 와요.' },
+      { title:'사파리로 열어요', desc:'<b>사파리</b>(파란 나침반)에서 이 사이트를 열어주세요.<br>아이폰은 iOS 16.4 이상이어야 알림이 와요.' },
       { icon:'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
         title:'공유 버튼을 눌러요', desc:'화면 아래의 <b>공유 버튼</b>(네모에서 위로 화살표)을 눌러요.<br>안 보이면 <b>⋯</b>을 먼저 누른 뒤 <b>공유</b>를 눌러요.' },
-      { icon:'➕', title:'"홈 화면에 추가"를 눌러요', desc:'나온 목록을 <b>위로 밀어 올리면</b> 보여요.' },
-      { icon:'✅', title:'"추가"를 눌러요', desc:'오른쪽 위의 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.' },
+      { title:'"홈 화면에 추가"를 눌러요', desc:'나온 목록을 <b>위로 밀어 올리면</b> 보여요.' },
+      { title:'"추가"를 눌러요', desc:'오른쪽 위의 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.' },
       ...APP_STEPS,
     ],
     android: [
-      { icon:'🌐', title:'크롬으로 열어요', desc:'<b>크롬</b>에서 이 사이트를 열어주세요.' },
+      { title:'크롬으로 열어요', desc:'<b>크롬</b>에서 이 사이트를 열어주세요.' },
       { icon:'⋮', title:'메뉴를 눌러요', desc:'오른쪽 위의 <b>⋮</b> 버튼을 눌러요.<br>아래에 <b>바로 설치</b> 버튼이 보이면 그걸 눌러도 돼요.' },
-      { icon:'📥', title:'"설치 및 바로가기 만들기"를 눌러요', desc:'목록을 아래로 내리면 보여요.<br>폰에 따라 <b>앱 설치</b>나 <b>홈 화면에 추가</b>라고 써 있어요.<br>다음 창이 뜨면 <b>설치</b>를 눌러요.' },
+      { title:'"설치 및 바로가기 만들기"를 눌러요', desc:'목록을 아래로 내리면 보여요.<br>폰에 따라 <b>앱 설치</b>나 <b>홈 화면에 추가</b>라고 써 있어요.<br>다음 창이 뜨면 <b>설치</b>를 눌러요.' },
       ...APP_STEPS,
     ],
   };
@@ -1345,8 +1360,7 @@
     document.getElementById('tutDots').style.display = inApp ? 'none' : 'flex';
     document.getElementById('tutPrev').style.display = inApp ? 'none' : 'flex';
     if(inApp){
-      body.innerHTML = `<div class="tut-icon">↗️</div>
-        <div class="tut-title">다른 브라우저로 열어주세요</div>
+      body.innerHTML = `<div class="tut-title">다른 브라우저로 열어주세요</div>
         <div class="tut-desc">지금은 카카오톡 같은 앱 안에서 열려 있어 설치할 수 없어요.<br><b>${isIOSDevice ? '사파리' : '크롬'}</b>에서 주소를 열어주세요.</div>
         ${/KAKAOTALK/i.test(ua) ? '<button class="btn btn-primary" onclick="openExternalBrowser()">브라우저로 열기</button>' : ''}
         <button class="btn btn-outline" onclick="copyAddress()">주소 복사</button>
@@ -1360,7 +1374,7 @@
     document.getElementById('tutTabIos').className = 'btn ' + (os === 'ios' ? 'btn-primary' : 'btn-outline');
     document.getElementById('tutTabAndroid').className = 'btn ' + (os === 'android' ? 'btn-primary' : 'btn-outline');
     body.innerHTML = `<div class="tut-count">${tutStep + 1} / ${steps.length}</div>
-      <div class="tut-icon">${cur.icon}</div>
+      <div class="tut-icon">${cur.icon || tutStep + 1}</div>
       <div class="tut-title">${cur.title}</div>
       <div class="tut-desc">${cur.desc}</div>
       ${os === 'android' && tutStep < 3 && deferredInstallPrompt ? '<button class="btn btn-primary" onclick="installApp()">바로 설치</button>' : ''}`;
