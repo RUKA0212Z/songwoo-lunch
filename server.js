@@ -325,6 +325,8 @@ function resetSeats() {
     ...rows24.flatMap(r => makeSeats(r, 24)),
     ...rows202.flatMap(r => makeSeats(r, 20)),
   ];
+  // 임시: 시험 운영은 A, B, C 테이블만 쓴다. 320석으로 되돌리려면 아래 줄을 지운다
+  seats = seats.filter((s) => ['A', 'B', 'C'].includes(s.tableId));
 }
 resetSeats();
 
