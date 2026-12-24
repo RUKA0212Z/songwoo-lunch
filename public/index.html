@@ -253,8 +253,9 @@
   }
   .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:11px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .18s ease;}
   .nav-item.active{color:var(--primary);}
-  /* 선택한 메뉴로 따라가는 연한 원. 위치와 늘어남(transform)만 움직여 끊기지 않는다 */
-  #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform;}
+  /* 선택한 메뉴로 따라가는 연한 원. 모양은 그대로, 위치(transform)만 움직여 끊기지 않는다 */
+  #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform; transition:transform .26s cubic-bezier(.3,0,.15,1);}
+  @media (prefers-reduced-motion:reduce){ #navDot{transition:none;} }
   .nav-icon{width:23px; height:23px; display:flex; align-items:center; justify-content:center;}
   .nav-icon svg{width:22px; height:22px;}
 
@@ -1044,7 +1045,6 @@
     el.classList.add('active');
     moveNavDot(true);
   }
-  let navDotAnim = null;
   function moveNavDot(animate){
     const nav = document.querySelector('.navbar'), dot = document.getElementById('navDot');
     const icon = nav.querySelector('.nav-item.active .nav-icon');
@@ -1053,30 +1053,10 @@
     const D = 36;
     const x = a.left - n.left + a.width / 2 - D / 2;
     const y = a.top - n.top + a.height / 2 - D / 2 - nav.clientTop;
-    // 움직이던 중에 다시 눌러도 지금 보이는 자리에서 이어서 간다
-    const now = dot.getBoundingClientRect();
-    const shown = dot.style.opacity === '1';
-    const from = { l: now.left - n.left, r: now.right - n.left };
-    if(navDotAnim) navDotAnim.cancel();
+    // 처음 놓을 때는 움직임 없이. 움직이던 중에 다시 눌러도 그 자리에서 이어서 간다
+    dot.style.transition = animate && dot.style.opacity === '1' ? '' : 'none';
     dot.style.opacity = '1';
-    const at = (l, r) => {
-      const w = r - l, stretch = w / D;
-      return `translate3d(${l + w / 2 - D / 2}px, ${y}px, 0) scale(${stretch}, ${1 - Math.min(stretch - 1, 1.6) * 0.14})`;
-    };
-    dot.style.transform = at(x, x + D);
-    if(!animate || !shown || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
-    // 가는 쪽 끝이 먼저 가고 반대쪽 끝이 뒤따라 붙는다. 촘촘히 나눠 매끄럽게 잇는다
-    const lead = t => 1 - Math.pow(1 - t, 3.2);
-    const trail = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const right = x > from.l;
-    const frames = [];
-    for(let i = 0; i <= 40; i++){
-      const t = i / 40;
-      const l = from.l + (x - from.l) * (right ? trail(t) : lead(t));
-      const r = from.r + (x + D - from.r) * (right ? lead(t) : trail(t));
-      frames.push({ transform: at(l, Math.max(r, l + D * 0.8)) });
-    }
-    navDotAnim = dot.animate(frames, { duration: 260, easing: 'linear' });
+    dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }
   // 메뉴가 처음 보이거나 화면 크기가 바뀌면 움직임 없이 제자리에 둔다
   new ResizeObserver(() => moveNavDot(false)).observe(document.querySelector('.navbar'));
