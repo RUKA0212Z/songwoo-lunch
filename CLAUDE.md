@@ -27,7 +27,7 @@ node --env-file=.env server.js  # http://localhost:3000
 # 테스트 모드: 좌석 3개(A1, B1, B2), 인증 제한 30초
 TEST_LAYOUT=1 TURN_TIMEOUT_SEC=30 AUTO_RELEASE_SEC=60 ADMIN_PASSWORD=test node server.js
 ```
-환경변수는 `.env.example` 참고. `TEST_LAYOUT`, `TURN_TIMEOUT_SEC`, `AUTO_RELEASE_SEC`는 배포 환경에 절대 넣지 않는다.
+환경변수는 `.env.example` 참고. `TEST_LAYOUT`, `TURN_TIMEOUT_SEC`, `TURN_REMIND_SEC`, `AUTO_RELEASE_SEC`는 배포 환경에 절대 넣지 않는다.
 관리자 로그인: 로그인 화면 제목을 5번 빠르게 탭 → 비밀번호 입력.
 
 ## 배포
@@ -37,7 +37,7 @@ TEST_LAYOUT=1 TURN_TIMEOUT_SEC=30 AUTO_RELEASE_SEC=60 ADMIN_PASSWORD=test node s
 ## 사용자와 합의한 규칙 (바꾸려면 먼저 확인)
 - 학생 로그인과 예약은 **설치한 앱(홈 화면)에서만**. 브라우저에서는 소개 화면과 설치 안내만 보여준다. 관리자는 브라우저에서도 로그인 가능(소개 화면 제목 5번 탭). 화면 테스트는 `display-mode: standalone` 을 흉내내야 한다.
 - 순서: 관리자 "예약 시작" → 학생 예약 → 관리자 "좌석 배정 시작" → 앞 순번부터 한 팀씩 차례.
-- 차례가 되면 좌석을 잡고(`pending`) 5분 안에 QR 인증. 인증하지 않은 좌석은 반납, 아무도 안 하면 `expired`.
+- 차례가 되면 좌석을 잡고(`pending`) 5분 안에 QR 인증. 인증하지 않은 좌석은 반납, 아무도 안 하면 `expired`. 인증 전에는 1분마다 푸시를 다시 보낸다.
 - 자리가 없으면 1회 스킵 후 우선 확보 대기(`priorityLocked`). 자리가 나면 먼저 자동 배정되고, 좌석 선택은 못 한다.
 - 착석 확정 10분 뒤 자동 퇴식(2026-12-24 에 20분에서 줄임). 시간 초과(`expired`)는 맨 뒤 순번으로 재예약 가능, 퇴식(`released`)한 학생은 당일 재예약 불가. 일부만 인증한 모둠은 인증한 사람만 남긴다.
 - 한국 시간 자정에 예약, 모둠, 좌석을 초기화한다. PIN과 알림 구독은 남긴다.
