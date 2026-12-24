@@ -279,26 +279,49 @@
   .map-legend span{ display:flex; align-items:center; gap:6px; }
   .map-legend .dot{width:10px; height:10px; border-radius:4px; display:inline-block;}
 
-  /* ---------- 설치 방법 튜토리얼 ---------- */
-  #tutorial{display:none; position:absolute; inset:0; z-index:150; background:var(--bg); flex-direction:column;
-    padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 16px);}
+  /* ---------- 설치 방법 팝업 ---------- */
+  #tutorial{display:none; position:absolute; inset:0; z-index:150; background:rgba(59,34,38,.55); align-items:center; justify-content:center;
+    padding:calc(env(safe-area-inset-top,0px) + 16px) 20px calc(env(safe-area-inset-bottom,0px) + 16px); word-break:keep-all;}
   #tutorial.active{display:flex;}
+  .tut-box{width:100%; max-height:100%; overflow-y:auto; background:var(--card); border-radius:var(--radius-lg); padding:18px 20px 20px;
+    animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
+  @media (prefers-reduced-motion:reduce){ .tut-box{animation:none;} }
   .tut-head{display:flex; justify-content:space-between; align-items:center;}
   .tut-head h3{font-size:17px; font-weight:800; color:var(--ink);}
-  .tut-head button{border:none; background:none; font-size:22px; color:var(--sub); padding:4px 8px; cursor:pointer;}
-  #tutTabs{display:flex; gap:8px; margin:12px 0;}
-  #tutTabs .btn{padding:11px;}
-  .tut-body{flex:1; overflow-y:auto; display:flex; flex-direction:column; align-items:center; text-align:center; padding:8px 0;}
-  .tut-count{font-size:12px; font-weight:700; color:var(--primary); margin-bottom:10px;}
-  .tut-icon{width:112px; height:112px; flex-shrink:0; border-radius:28px; background:#fff; box-shadow:0 8px 22px rgba(0,0,0,.08);
-    display:flex; align-items:center; justify-content:center; font-size:50px; color:#1677ff; margin:6px 0 18px;}
-  .tut-title{font-size:19px; font-weight:800; color:var(--ink); margin-bottom:8px; word-break:keep-all;}
-  .tut-desc{font-size:14px; color:#7d6461; line-height:1.6; word-break:keep-all;}
+  .tut-x{width:40px; height:40px; border:none; border-radius:50%; background:var(--bg); color:#8a6a65; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  #tutTabs{display:flex; background:var(--bg); border-radius:12px; padding:4px; margin-top:12px;}
+  #tutTabs button{flex:1; border:none; background:none; border-radius:9px; padding:9px; font-size:13px; font-weight:700; color:#8a6a65; cursor:pointer;}
+  #tutTabs button.on{background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08);}
+  .tut-art{height:200px; margin-top:12px; border-radius:16px; background:#eef1f4; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .tut-title{font-size:20px; font-weight:800; color:var(--ink); margin:18px 0 6px;}
+  .tut-desc{font-size:14px; color:#8a6a65; line-height:1.6; min-height:45px;}
   .tut-desc b{color:var(--ink);}
-  .tut-body .btn{margin-top:14px; flex-shrink:0;}
-  .tut-dots{display:flex; justify-content:center; gap:6px; margin:10px 0;}
+  .tut-desc + .btn{margin-top:12px;}
+  .tut-q{font-size:21px; font-weight:800; color:var(--ink); line-height:1.4; margin:22px 0 18px;}
+  .tut-device{display:flex; align-items:center; gap:14px; width:100%; margin-top:10px; padding:16px; border:2px solid var(--line); border-radius:16px; background:#fff; text-align:left; font-size:17px; font-weight:800; color:var(--ink); cursor:pointer;}
+  .tut-device svg{width:40px; height:40px; flex-shrink:0;}
+  .tut-device.mine{border-color:var(--primary);}
+  .tut-device small{margin-left:auto; font-size:12px; font-weight:700; color:var(--primary);}
+  #tutNav{display:flex; justify-content:space-between; align-items:center; margin-top:18px;}
+  .tut-arrow{width:48px; height:48px; border:none; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .tut-dots{display:flex; gap:6px;}
   .tut-dots i{width:7px; height:7px; border-radius:4px; background:#e3cfc8;}
   .tut-dots i.on{width:18px; background:var(--primary);}
+  /* 안내 그림: 실제로 눌러야 할 곳을 테두리로 표시 */
+  .art-hit{outline:3px solid var(--primary); background:#e3f6f8;}
+  .art-chrome{width:104px; height:104px;}
+  .art-bar{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 8px 10px 16px; font-size:13px; color:#555;}
+  .art-bar i{width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#1f1f1f;}
+  .art-menu{width:100%; background:#fff; border-radius:14px; padding:6px; box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  .art-row{display:flex; align-items:center; gap:12px; padding:13px 12px; border-radius:10px; font-size:14px; font-weight:600; color:#1f1f1f;}
+  .art-row.dim{opacity:.35; font-weight:500;}
+  .art-btn{width:60px; height:60px; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; color:#1677ff;}
+  .art-sheet{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 12px; font-size:14px; color:#1677ff;}
+  .art-sheet em{font-style:normal; color:#1f1f1f; font-weight:700;}
+  .art-sheet b{padding:8px 14px; border-radius:10px;}
+  .art-app{display:flex; flex-direction:column; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink);}
+  .art-app img{width:88px; height:88px; border-radius:22px; box-shadow:0 6px 16px rgba(0,0,0,.18);}
+  @media (max-height:640px){ .tut-art{height:150px;} .tut-art .art-row{padding:8px 12px;} .tut-title{margin-top:12px; font-size:18px;} }
 </style>
 </head>
 <body>
@@ -523,20 +546,22 @@
     </div>
   </div>
 
-  <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutHeading">
-    <div class="tut-head">
-      <h3 id="tutHeading">설치 방법</h3>
-      <button onclick="closeTutorial()" aria-label="닫기">✕</button>
-    </div>
-    <div id="tutTabs">
-      <button class="btn" id="tutTabIos" onclick="showTutorial('ios', 0)">아이폰</button>
-      <button class="btn" id="tutTabAndroid" onclick="showTutorial('android', 0)">안드로이드</button>
-    </div>
-    <div class="tut-body" id="tutBody"></div>
-    <div class="tut-dots" id="tutDots"></div>
-    <div class="two-col">
-      <button class="btn btn-outline" id="tutPrev" onclick="showTutorial(tutOs, tutStep - 1)">이전</button>
-      <button class="btn btn-primary" id="tutNext" onclick="nextTutorial()">다음</button>
+  <div id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutHeading" onclick="if(event.target===this) closeTutorial()">
+    <div class="tut-box">
+      <div class="tut-head">
+        <h3 id="tutHeading">설치 방법</h3>
+        <button class="tut-x" onclick="closeTutorial()" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <div id="tutTabs">
+        <button id="tutTabIos" onclick="showTutorial('ios', 0)">아이폰</button>
+        <button id="tutTabAndroid" onclick="showTutorial('android', 0)">안드로이드</button>
+      </div>
+      <div id="tutBody"></div>
+      <div id="tutNav">
+        <button class="tut-arrow" id="tutPrev" onclick="showTutorial(tutOs, tutStep - 1)" aria-label="이전"></button>
+        <div class="tut-dots" id="tutDots"></div>
+        <button class="tut-arrow" id="tutNext" onclick="nextTutorial()" aria-label="다음"></button>
+      </div>
     </div>
   </div>
 
@@ -1434,66 +1459,82 @@
   // 카카오톡 같은 앱 안의 브라우저에서는 홈 화면에 설치할 수 없다
   const isInAppBrowser = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(ua);
 
-  const APP_STEPS = [
-    { title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>입장</b>해요. PIN 4자리도 입력해요.' },
-    { title:'알림을 켜요', desc:'홈 화면의 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요. 칸이 사라지면 끝이에요!' },
-  ];
+  const line = (d, size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const CHROME_ICON = `<svg class="art-chrome" viewBox="-50 -50 100 100" role="img" aria-label="크롬"><circle r="48" fill="#fff"/>
+    <path d="M0 0L-41.57-24A48 48 0 0 1 41.57-24Z" fill="#ea4335"/><path d="M0 0L41.57-24A48 48 0 0 1 0 48Z" fill="#fbbc04"/><path d="M0 0L0 48A48 48 0 0 1-41.57-24Z" fill="#34a853"/>
+    <path d="M0-24L41.57-24A48 48 0 0 0-41.57-24L-20.8 12Z" fill="#ea4335"/><path d="M20.8 12L0 48A48 48 0 0 0 41.57-24L0-24Z" fill="#fbbc04"/><path d="M-20.8 12L-41.57-24A48 48 0 0 0 0 48L20.8 12Z" fill="#34a853"/>
+    <circle r="24" fill="#fff"/><circle r="19" fill="#4285f4"/></svg>`;
+  const SAFARI_ICON = `<svg class="art-chrome" viewBox="-50 -50 100 100" role="img" aria-label="사파리"><circle r="48" fill="#fff"/><circle r="43" fill="#1b9af7"/>
+    <path d="M28-28L7 7-7-7Z" fill="#ff3b30"/><path d="M-28 28L-7-7 7 7Z" fill="#fff"/></svg>`;
+  const SHARE_PATH = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2';
+  const row = (text, icon, hit) => `<div class="art-row ${hit ? 'art-hit' : 'dim'}">${icon || ''}${text}</div>`;
+  const APP_STEP = { art:'<div class="art-app"><img src="/icons/icon-192.png" alt=""><span>급식예약</span></div>', title:'설치한 앱 열기', desc:'홈 화면의 <b>급식예약</b>을 눌러 로그인' };
   const TUTORIAL = {
     ios: [
-      { title:'사파리로 열어요', desc:'<b>사파리</b>(파란 나침반)에서 이 사이트를 열어주세요.<br>아이폰은 iOS 16.4 이상이어야 알림이 와요.' },
-      { icon:'<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>',
-        title:'공유 버튼을 눌러요', desc:'화면 아래의 <b>공유 버튼</b>(네모에서 위로 화살표)을 눌러요.<br>안 보이면 <b>⋯</b>을 먼저 누른 뒤 <b>공유</b>를 눌러요.' },
-      { title:'"홈 화면에 추가"를 눌러요', desc:'나온 목록을 <b>위로 밀어 올리면</b> 보여요.' },
-      { title:'"추가"를 눌러요', desc:'오른쪽 위의 <b>추가</b>를 누르면 홈 화면에 아이콘이 생겨요.' },
-      ...APP_STEPS,
+      { art: SAFARI_ICON, title:'사파리로 열기', desc:'카카오톡 말고 <b>사파리</b>에서 열어요<br>알림은 iOS 16.4 이상' },
+      { art:`<div class="art-btn art-hit">${line(SHARE_PATH, 32)}</div>`, title:'공유 버튼 누르기', desc:'화면 아래에 있어요.<br>안 보이면 <b>⋯</b> 먼저' },
+      { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'목록을 위로 올리면 보여요' },
+      { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'화면 오른쪽 위에 있어요' },
+      APP_STEP,
     ],
     android: [
-      { title:'크롬으로 열어요', desc:'<b>크롬</b>에서 이 사이트를 열어주세요.' },
-      { icon:'⋮', title:'메뉴를 눌러요', desc:'오른쪽 위의 <b>⋮</b> 버튼을 눌러요.<br>아래에 <b>바로 설치</b> 버튼이 보이면 그걸 눌러도 돼요.' },
-      { title:'"설치 및 바로가기 만들기"를 눌러요', desc:'목록을 아래로 내리면 보여요.<br>폰에 따라 <b>앱 설치</b>나 <b>홈 화면에 추가</b>라고 써 있어요.<br>다음 창이 뜨면 <b>설치</b>를 눌러요.' },
-      ...APP_STEPS,
+      { art: CHROME_ICON, title:'크롬으로 열기', desc:'카카오톡 말고 <b>크롬</b>에서 열어요' },
+      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line('M12 5h.01M12 12h.01M12 19h.01', 26)}</i></div>`, title:'⋮ 누르기', desc:'화면 오른쪽 위에 있어요' },
+      { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'목록을 아래로 내리면 보여요.<br>다음 창에서 <b>설치</b>' },
+      APP_STEP,
     ],
   };
 
   let tutOs = 'ios';
-  let tutStep = 0;
+  let tutStep = -1; // -1 은 "기기가 뭔가요?" 질문
   function openTutorial(){
-    showTutorial(isIOSDevice ? 'ios' : 'android', 0);
+    showTutorial(isIOSDevice ? 'ios' : 'android', -1);
     document.getElementById('tutorial').classList.add('active');
   }
   function closeTutorial(){ document.getElementById('tutorial').classList.remove('active'); }
   function showTutorial(os, step){
     tutOs = os;
     const body = document.getElementById('tutBody');
-    const inApp = isInAppBrowser;
-    document.getElementById('tutTabs').style.display = inApp ? 'none' : 'flex';
-    document.getElementById('tutDots').style.display = inApp ? 'none' : 'flex';
-    document.getElementById('tutPrev').style.display = inApp ? 'none' : 'flex';
-    if(inApp){
-      body.innerHTML = `<div class="tut-title">다른 브라우저로 열어주세요</div>
-        <div class="tut-desc">지금은 카카오톡 같은 앱 안에서 열려 있어 설치할 수 없어요.<br><b>${isIOSDevice ? '사파리' : '크롬'}</b>에서 주소를 열어주세요.</div>
+    const tabs = document.getElementById('tutTabs');
+    const nav = document.getElementById('tutNav');
+    if(isInAppBrowser){
+      tabs.style.display = 'none';
+      nav.style.display = 'none';
+      body.innerHTML = `<div class="tut-title">다른 브라우저로 열기</div>
+        <div class="tut-desc">카카오톡 같은 앱 안에서는 설치할 수 없어요.<br><b>${isIOSDevice ? '사파리' : '크롬'}</b>에서 주소를 열어주세요.<br><span style="user-select:all;">${esc(location.origin)}</span></div>
         ${/KAKAOTALK/i.test(ua) ? '<button class="btn btn-primary" onclick="openExternalBrowser()">브라우저로 열기</button>' : ''}
-        <button class="btn btn-outline" onclick="copyAddress()">주소 복사</button>
-        <div class="tut-desc" style="margin-top:10px; user-select:all;">${esc(location.origin)}</div>`;
-      document.getElementById('tutNext').textContent = '닫기';
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="copyAddress()">주소 복사</button>`;
       return;
     }
     const steps = TUTORIAL[os];
-    tutStep = Math.min(Math.max(step, 0), steps.length - 1);
+    tutStep = Math.min(Math.max(step, -1), steps.length - 1);
+    const asking = tutStep < 0;
+    tabs.style.display = asking ? 'none' : 'flex';
+    nav.style.display = asking ? 'none' : 'flex';
+    if(asking){
+      const mine = isIOSDevice ? 'ios' : 'android';
+      const device = (key, name, icon) => `<button class="tut-device${mine === key ? ' mine' : ''}" data-os="${key}" onclick="showTutorial('${key}', 0)">${icon}${name}${mine === key ? '<small>이 기기</small>' : ''}</button>`;
+      body.innerHTML = `<div class="tut-q">지금 쓰고 있는 기기가 뭔가요?</div>
+        ${device('ios', '아이폰', SAFARI_ICON.replace('art-chrome', ''))}
+        ${device('android', '안드로이드', CHROME_ICON.replace('art-chrome', ''))}`;
+      return;
+    }
     const cur = steps[tutStep];
-    document.getElementById('tutTabIos').className = 'btn ' + (os === 'ios' ? 'btn-primary' : 'btn-outline');
-    document.getElementById('tutTabAndroid').className = 'btn ' + (os === 'android' ? 'btn-primary' : 'btn-outline');
-    body.innerHTML = `<div class="tut-count">${tutStep + 1} / ${steps.length}</div>
-      <div class="tut-icon">${cur.icon || tutStep + 1}</div>
+    const last = tutStep === steps.length - 1;
+    document.getElementById('tutTabIos').className = os === 'ios' ? 'on' : '';
+    document.getElementById('tutTabAndroid').className = os === 'android' ? 'on' : '';
+    body.innerHTML = `<div class="tut-art">${cur.art}</div>
       <div class="tut-title">${cur.title}</div>
       <div class="tut-desc">${cur.desc}</div>
-      ${os === 'android' && tutStep < 3 && deferredInstallPrompt ? '<button class="btn btn-primary" onclick="installApp()">바로 설치</button>' : ''}`;
+      ${os === 'android' && !last && deferredInstallPrompt ? '<button class="btn btn-outline" onclick="installApp()">바로 설치</button>' : ''}`;
     document.getElementById('tutDots').innerHTML = steps.map((_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
-    document.getElementById('tutPrev').disabled = tutStep === 0;
-    document.getElementById('tutNext').textContent = tutStep === steps.length - 1 ? '완료' : '다음';
+    document.getElementById('tutPrev').innerHTML = line('M15 5l-7 7 7 7', 22);
+    const next = document.getElementById('tutNext');
+    next.innerHTML = line(last ? 'M5 13l4 4L19 7' : 'M9 5l7 7-7 7', 22);
+    next.setAttribute('aria-label', last ? '완료' : '다음');
   }
   function nextTutorial(){
-    if(isInAppBrowser || tutStep === TUTORIAL[tutOs].length - 1) closeTutorial();
+    if(tutStep === TUTORIAL[tutOs].length - 1) closeTutorial();
     else showTutorial(tutOs, tutStep + 1);
   }
   function openExternalBrowser(){
