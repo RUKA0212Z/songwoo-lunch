@@ -63,6 +63,8 @@
     display:flex; overflow-y:auto;
     padding:24px;
   }
+  #introBackBtn{position:absolute; left:12px; top:calc(env(safe-area-inset-top,0px) + 10px); border:none; background:none;
+    color:#fff; font-size:14px; font-weight:700; padding:10px 12px; cursor:pointer;}
   .login-card{margin:auto; background:#fff; border-radius:var(--radius-lg); padding:26px 22px; width:100%; box-shadow:0 14px 34px rgba(0,0,0,.18);}
   .login-card h2{font-size:19px; font-weight:800; color:var(--ink); margin-bottom:4px;}
   .login-card .desc{font-size:13px; color:var(--sub); margin-bottom:18px;}
@@ -280,6 +282,7 @@
   </div>
 
   <div id="loginScreen">
+    <button id="introBackBtn" onclick="showIntro()">‹ 소개</button>
     <div class="login-card">
       <h2 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">급식줄 예약</h2>
       <div class="desc">이름 · 반 · 번호</div>
@@ -409,7 +412,8 @@
       <div class="card">
         <h2>계정</h2>
         <div class="hero-sub" id="accountText">-</div>
-        <button class="btn btn-outline" style="margin-top:14px;" onclick="logout()">로그아웃</button>
+        <button class="btn btn-outline" style="margin-top:14px;" onclick="showIntro()">소개 화면 보기</button>
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="logout()">로그아웃</button>
       </div>
     </div>
 
@@ -1197,6 +1201,10 @@
       document.getElementById('turnSeats').innerHTML = mine.pendingSeatIds.map(id =>
         `<span class="${conf.includes(id) ? 'done' : ''}">${esc(id)}${conf.includes(id) ? '<small>완료</small>' : ''}</span>`).join('');
     }
+    if(myTurn){ // 내 차례에는 소개/설치 안내가 인증 화면을 가리지 않게 닫는다
+      document.getElementById('intro').classList.remove('active');
+      closeTutorial();
+    }
     if(!myTurn) scanRetried = false;
     if(myTurn && !scanning && !document.hidden) startScan();
     if(!myTurn && scanning) stopScan();
@@ -1430,12 +1438,14 @@
     document.getElementById('installCard').style.display = show ? 'block' : 'none';
     document.getElementById('loginTutorialBtn').style.display = show ? 'flex' : 'none';
   }
-  // 소개 화면은 이 기기에서 처음 한 번만 (이미 로그인한 적이 있으면 건너뜀)
-  function showIntroIfFirst(){
+  // 소개 화면: 브라우저로 열면 매번, 설치한 앱에서는 처음 한 번만. 버튼으로 언제든 다시 볼 수 있다
+  function showIntro(){ document.getElementById('intro').classList.add('active'); }
+  function showIntroOnOpen(){
     try{
-      if(localStorage.getItem('lunchIntroSeen') || localStorage.getItem('lunchUser') || sessionStorage.getItem('lunchAdminToken')) return;
-    }catch(e){ return; }
-    document.getElementById('intro').classList.add('active');
+      if(sessionStorage.getItem('lunchAdminToken')) return;
+      if(isStandalone() && (localStorage.getItem('lunchIntroSeen') || localStorage.getItem('lunchUser'))) return;
+    }catch(e){}
+    showIntro();
   }
   function closeIntro(){
     try{ localStorage.setItem('lunchIntroSeen', '1'); }catch(e){}
@@ -1465,7 +1475,7 @@
     });
   }
   showInstallCard();
-  showIntroIfFirst();
+  showIntroOnOpen();
 
   (function autoLogin(){
     try{
