@@ -127,9 +127,7 @@
   #mealPopup, #notifPopup{display:none; position:absolute; inset:0; z-index:130; background:rgba(59,34,38,.55); align-items:center; justify-content:center; padding:24px;}
   #mealPopup.active, #notifPopup.active{display:flex;}
   #notifPopup{z-index:160;} /* 사용 방법 창(150) 위에 뜬다 */
-  .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden; animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
-  @keyframes mealIn{from{opacity:0; transform:scale(.95);}}
-  @media (prefers-reduced-motion:reduce){ .meal-box{animation:none;} }
+  .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden;}
   .meal-head{flex-shrink:0; padding:24px; background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%); color:#fff;}
   .meal-head span{font-size:13px; font-weight:700;}
   .meal-head h3{font-size:24px; font-weight:800; margin-top:4px;}
@@ -155,7 +153,7 @@
   .topbar h1{font-size:19px; font-weight:800; margin-top:3px; letter-spacing:-.3px;}
 
   .content-area{flex:1; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; position:relative;}
-  .screen{display:none; padding:0 20px 28px;}
+  .screen{display:none; padding:0 20px calc(env(safe-area-inset-bottom,0px) + 110px);}
   .screen.active{display:block;}
 
   .hero-card{
@@ -253,16 +251,17 @@
   #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
 
   .navbar{
-    flex-shrink:0; background:#fff; border-top:1px solid var(--line);
-    display:flex; padding:9px 6px calc(env(safe-area-inset-bottom,0px) + 9px);
-    position:relative; z-index:20;
+    position:absolute; left:14px; right:14px; bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+    background:#fff; border:1px solid rgba(255,255,255,.85); border-radius:30px; box-shadow:0 10px 28px rgba(59,34,38,.16), inset 0 1px 0 #fff;
+    display:flex; padding:8px 6px; z-index:20;
   }
   .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:11px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .18s ease;}
   .nav-item.active{color:var(--primary);}
   /* 선택한 메뉴로 따라가는 연한 원. 모양은 그대로, 위치(transform)만 움직여 끊기지 않는다 */
-  #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform; transition:transform .26s cubic-bezier(.3,0,.15,1);}
+  #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform; transition:transform .42s cubic-bezier(.34,1.4,.64,1);}
   @media (prefers-reduced-motion:reduce){ #navDot{transition:none;} }
-  .nav-icon{width:23px; height:23px; display:flex; align-items:center; justify-content:center;}
+  .nav-icon{width:23px; height:23px; display:flex; align-items:center; justify-content:center; transition:transform .42s cubic-bezier(.34,1.5,.64,1);}
+  .nav-item.active .nav-icon{transform:scale(1.1);}
   .nav-icon svg{width:22px; height:22px;}
 
   .history-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
@@ -290,7 +289,7 @@
   #scanCanvas{display:none;}
 
   /* ---------- 좌석지도: 드래그 가능한 전체 맵 ---------- */
-  #screen-map{ padding:0 !important; }
+  #screen-map{ padding:0 0 calc(env(safe-area-inset-bottom,0px) + 90px) !important; }
   .map-viewport{
     width:100%; height:480px; overflow:auto;
     -webkit-overflow-scrolling:touch;
@@ -327,9 +326,7 @@
   #tutorial, #guide{display:none; position:absolute; inset:0; z-index:150; background:rgba(59,34,38,.55); align-items:center; justify-content:center;
     padding:calc(env(safe-area-inset-top,0px) + 16px) 20px calc(env(safe-area-inset-bottom,0px) + 16px); word-break:keep-all;}
   #tutorial.active, #guide.active{display:flex;}
-  .tut-box{width:100%; max-height:100%; overflow-y:auto; background:var(--card); border-radius:var(--radius-lg); padding:18px 20px 20px;
-    animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
-  @media (prefers-reduced-motion:reduce){ .tut-box{animation:none;} }
+  .tut-box{width:100%; max-height:100%; overflow-y:auto; background:var(--card); border-radius:var(--radius-lg); padding:18px 20px 20px;}
   .tut-head{display:flex; justify-content:space-between; align-items:center;}
   .tut-head h3{font-size:17px; font-weight:800; color:var(--ink);}
   .tut-x{width:40px; height:40px; border:none; border-radius:50%; background:var(--bg); color:#8a6a65; display:flex; align-items:center; justify-content:center; cursor:pointer;}
@@ -421,6 +418,32 @@
     .qr-card{border:0.3mm dashed #999; display:flex; flex-direction:column; align-items:center; justify-content:center;}
     .qr-card b{font-size:18pt; line-height:1;}
     .qr-card svg{width:34mm; height:34mm; margin-top:1mm;}
+  }
+
+  /* ---------- 움직임 ---------- */
+  .screen.active .card, .screen.active .hero-card{animation:rise .55s cubic-bezier(.22,1,.36,1) backwards;}
+  .screen.active > :nth-child(2){animation-delay:.06s;}
+  .screen.active > :nth-child(3){animation-delay:.12s;}
+  .screen.active > :nth-child(4){animation-delay:.18s;}
+  .screen.active > :nth-child(n+5){animation-delay:.22s;}
+  @keyframes rise{from{opacity:0; transform:translateY(22px) scale(.97);}}
+  .hero-num{display:inline-block;}
+  .btn{position:relative; overflow:hidden; transition:transform .35s cubic-bezier(.34,1.45,.64,1);}
+  .btn:active{transform:scale(.95); transition-duration:.08s;}
+  .ripple{position:absolute; border-radius:50%; background:rgba(57,183,195,.18); pointer-events:none; animation:ripple .6s cubic-bezier(.22,1,.36,1) forwards;}
+  .btn-primary .ripple, .btn-orange .ripple{background:rgba(255,255,255,.45);}
+  @keyframes ripple{from{transform:scale(0);} to{transform:scale(1); opacity:0;}}
+  .modal-bg.active .modal{animation:sheetIn .45s cubic-bezier(.22,1,.36,1) backwards;}
+  @keyframes sheetIn{from{transform:translateY(100%);}}
+  .meal-box, .tut-box{animation:popIn .45s cubic-bezier(.22,1,.36,1) backwards;}
+  @keyframes popIn{from{opacity:0; transform:translateY(34px) scale(.95);}}
+  @media (prefers-reduced-motion:reduce){
+    .screen.active .card, .screen.active .hero-card, .modal-bg.active .modal, .meal-box, .tut-box{animation:none;}
+    .ripple{display:none;} .nav-icon, .btn{transition:none;}
+  }
+  /* ---------- 유리 효과: 아래 메뉴만. 흐림을 못 하는 기기는 흰 바탕 그대로 ---------- */
+  @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+    .navbar{background:rgba(255,255,255,.6); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);}
   }
 </style>
 </head>
@@ -1065,13 +1088,35 @@
     const n = nav.getBoundingClientRect(), a = icon.getBoundingClientRect();
     if(!a.width) return; // 메뉴가 아직 안 보인다
     const D = 36;
-    const x = a.left - n.left + a.width / 2 - D / 2;
+    const x = a.left - n.left + a.width / 2 - D / 2 - nav.clientLeft;
     const y = a.top - n.top + a.height / 2 - D / 2 - nav.clientTop;
     // 처음 놓을 때는 움직임 없이. 움직이던 중에 다시 눌러도 그 자리에서 이어서 간다
     dot.style.transition = animate && dot.style.opacity === '1' ? '' : 'none';
     dot.style.opacity = '1';
     dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
   }
+  // 누른 자리에서 물결이 퍼진다
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.btn');
+    if(!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+    const dot = document.createElement('span');
+    dot.className = 'ripple';
+    dot.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    b.appendChild(dot);
+    setTimeout(() => dot.remove(), 650);
+  });
+  // 내 순번이 바뀌면 숫자가 아래에서 올라온다
+  (function(){
+    const el = document.getElementById('myQueueNum');
+    let last = el.textContent;
+    new MutationObserver(() => {
+      if(el.textContent === last) return;
+      last = el.textContent;
+      if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+      el.animate([{ transform:'translateY(70%)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], { duration:520, easing:'cubic-bezier(.34,1.5,.64,1)' });
+    }).observe(el, { childList:true });
+  })();
   // 메뉴가 처음 보이거나 화면 크기가 바뀌면 움직임 없이 제자리에 둔다
   new ResizeObserver(() => moveNavDot(false)).observe(document.querySelector('.navbar'));
   function openModal(id){ document.getElementById(id).classList.add('active'); }
