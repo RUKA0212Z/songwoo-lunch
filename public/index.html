@@ -310,6 +310,11 @@
   #tutTabs button, .seg button{flex:1; border:none; background:none; border-radius:9px; padding:9px; font-size:13px; font-weight:700; color:#8a6a65; cursor:pointer;}
   #tutTabs button.on, .seg button.on{background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08);}
   .tut-art{height:200px; margin-top:12px; border-radius:16px; background:#eef1f4; display:flex; align-items:center; justify-content:center; padding:16px;}
+  .art-open{display:flex; flex-direction:column; align-items:center; gap:16px; width:100%;}
+  .art-open .art-chrome{width:84px; height:84px;}
+  .art-url{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:10px 14px; border:2px solid var(--primary); border-radius:999px; background:#fff; color:var(--ink); cursor:pointer;}
+  .art-url span{flex:1; min-width:0; font-size:12px; font-weight:700; text-align:left; word-break:break-all;}
+  .art-url svg{flex-shrink:0; color:var(--primary);}
   .tut-title{font-size:20px; font-weight:800; color:var(--ink); margin:18px 0 6px;}
   .tut-desc{font-size:14px; color:#8a6a65; line-height:1.6; min-height:23px;}
   .tut-desc b{color:var(--ink);}
@@ -372,7 +377,7 @@
   .tut-arrow:disabled{opacity:.35; cursor:default;}
   .art-app{display:flex; flex-direction:column; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink);}
   .art-app img{width:88px; height:88px; border-radius:22px; box-shadow:0 6px 16px rgba(0,0,0,.18);}
-  @media (max-height:640px){ .tut-art{height:150px;} .tut-art .art-row{padding:8px 12px;} .art-dialog p{display:none;} .art-dialog{padding:6px;} .art-opt{padding:7px 12px;} .tut-title{margin-top:12px; font-size:18px;} }
+  @media (max-height:640px){ .art-open{gap:10px;} .art-open .art-chrome{width:56px; height:56px;} .tut-art{height:150px;} .tut-art .art-row{padding:8px 12px;} .art-dialog p{display:none;} .art-dialog{padding:6px;} .art-opt{padding:7px 12px;} .tut-title{margin-top:12px; font-size:18px;} }
   /* 관리자: 좌석 QR 인쇄 (A4 한 장에 24개, QR 3cm). 평소에는 안 보인다 */
   #printArea{display:none;}
   @media print{
@@ -400,6 +405,7 @@
       <div class="intro-step"><i>1</i><div><b>순번 예약</b><span>교실에서 버튼 한 번이면 돼요</span></div></div>
       <div class="intro-step"><i>2</i><div><b>차례가 되면 자리 배정</b><span>알림으로 몇 번 자리인지 알려드려요</span></div></div>
       <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>5분 안에 자리의 QR을 찍어요</span></div></div>
+      <div class="intro-step"><i>4</i><div><b>다 먹고 취식 완료</b><span>버튼을 눌러야 다음 사람이 앉아요</span></div></div>
     </div>
     <div class="intro-now">
       <div><span>대기</span><b id="nowWaiting">-</b><em>팀</em></div>
@@ -1671,9 +1677,12 @@
   const SHARE_PATH = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2';
   const row = (text, icon, hit) => `<div class="art-row ${hit ? 'art-hit' : 'dim'}">${icon || ''}${text}</div>`;
   const APP_STEP = { art:'<div class="art-app"><img src="/icons/icon-192.png" alt=""><span>급식예약</span></div>', title:'설치한 앱 열기', desc:'홈 화면에 없으면 앱 목록에서 검색' };
+  // 브라우저를 모르는 학생을 위해: 주소를 눌러 복사한 뒤 그 브라우저에 붙여넣게 한다
+  const openArt = (icon) => `<div class="art-open">${icon}<button type="button" class="art-url" onclick="copyAddress()" aria-label="주소 복사"><span>${esc(location.host)}</span>${line('M9 9h10v10H9zM5 15V5h10', 18)}</button></div>`;
+  const openDesc = (name) => `주소를 눌러 복사한 뒤,<br><b>${name}</b> 앱을 열고 주소창에 붙여넣기`;
   const TUTORIAL = {
     ios: [
-      { art: SAFARI_ICON, title:'사파리로 열기', desc:'' },
+      { art: openArt(SAFARI_ICON), title:'사파리로 열기', desc: openDesc('사파리') },
       { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit big">${line('M5 12h.01M12 12h.01M19 12h.01', 40)}</i></div>`, title:'⋯ 먼저 누르기', desc:'화면 아래 오른쪽' },
       { art:`<div class="art-menu">${row('공유', line(SHARE_PATH, 24), true)}${row('책갈피에 추가')}${row('새로운 탭')}</div>`, title:'공유 누르기', desc:'' },
       { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'' },
@@ -1681,7 +1690,7 @@
       APP_STEP,
     ],
     android: [
-      { art: CHROME_ICON, title:'크롬으로 열기', desc:'' },
+      { art: openArt(CHROME_ICON), title:'크롬으로 열기', desc: openDesc('크롬') },
       { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line('M12 5h.01M12 12h.01M12 19h.01', 26)}</i></div>`, title:'⋮ 누르기', desc:'오른쪽 위' },
       { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'' },
       { art:`<div class="art-dialog"><p>설치 및 바로가기 만들기</p>
