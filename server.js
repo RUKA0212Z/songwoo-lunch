@@ -134,6 +134,15 @@ function getMeal() {
   return entry.promise;
 }
 
+// 소개 화면용 현황. 사이트는 소켓을 연결하지 않으므로 숫자 두 개만 따로 준다 (개인 정보 없음)
+app.get('/api/status', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({
+    // 자리를 이미 배정받고 인증만 남은 팀은 대기로 세지 않는다
+    waiting: reservations.filter((r) => r.status === 'waiting' && !(r.pendingSeatIds || []).length).length,
+    freeSeats: seats.filter((s) => s.status === 'empty').length,
+  });
+});
+
 app.get('/api/meal', async (req, res) => {
   if (!NEIS_KEY) {
     return res.json({ date: '', menu: [], notice: '급식 정보를 불러올 수 없어요 (서버 설정 필요)' });
