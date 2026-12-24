@@ -297,9 +297,9 @@
   .map-legend .dot{width:10px; height:10px; border-radius:4px; display:inline-block;}
 
   /* ---------- 설치 방법 팝업 ---------- */
-  #tutorial{display:none; position:absolute; inset:0; z-index:150; background:rgba(59,34,38,.55); align-items:center; justify-content:center;
+  #tutorial, #guide{display:none; position:absolute; inset:0; z-index:150; background:rgba(59,34,38,.55); align-items:center; justify-content:center;
     padding:calc(env(safe-area-inset-top,0px) + 16px) 20px calc(env(safe-area-inset-bottom,0px) + 16px); word-break:keep-all;}
-  #tutorial.active{display:flex;}
+  #tutorial.active, #guide.active{display:flex;}
   .tut-box{width:100%; max-height:100%; overflow-y:auto; background:var(--card); border-radius:var(--radius-lg); padding:18px 20px 20px;
     animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
   @media (prefers-reduced-motion:reduce){ .tut-box{animation:none;} }
@@ -319,7 +319,7 @@
   .tut-device svg{width:40px; height:40px; flex-shrink:0;}
   .tut-device.mine{border-color:var(--primary);}
   .tut-device small{margin-left:auto; font-size:12px; font-weight:700; color:var(--primary);}
-  #tutNav{display:flex; justify-content:space-between; align-items:center; margin-top:18px;}
+  #tutNav, .guide-nav{display:flex; justify-content:space-between; align-items:center; margin-top:18px;}
   .tut-arrow{width:48px; height:48px; border:none; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
   .tut-dots{display:flex; gap:6px;}
   .tut-dots i{width:7px; height:7px; border-radius:4px; background:#e3cfc8;}
@@ -348,6 +348,27 @@
   .art-sheet{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 12px; font-size:14px; color:#1677ff;}
   .art-sheet em{font-style:normal; color:#1f1f1f; font-weight:700;}
   .art-sheet b{padding:8px 14px; border-radius:10px;}
+  /* 사용 방법 그림 */
+  .g-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;}
+  .g-btns .btn, .g-one .btn{margin:0; pointer-events:none;}
+  .g-one{width:100%;} .g-one .btn{background:#fff;}
+  .g-card{width:100%; background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.1);}
+  .g-card b{display:block; font-size:13px; color:var(--ink); margin-bottom:8px;}
+  .g-seats{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
+  .g-seats i{font-style:normal; height:32px; border-radius:8px; background:#c9c9cc; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;}
+  .g-seats i.on{background:var(--primary); outline:3px solid #bfe9ee;} .g-seats i.x{background:#f0484f;}
+  .g-push{width:100%; display:flex; gap:12px; align-items:center; background:#fff; border-radius:14px; padding:14px; box-shadow:0 4px 14px rgba(0,0,0,.1);}
+  .g-push img{width:40px; height:40px; border-radius:10px;}
+  .g-push b{display:block; font-size:14px; color:var(--ink);} .g-push span{font-size:12px; color:#8a6a65;}
+  .g-qr{display:flex; flex-direction:column; align-items:center; gap:4px;}
+  .g-time{font-size:20px; font-weight:800; color:var(--ink);}
+  .g-box{position:relative; width:88px; height:88px; display:flex; align-items:center; justify-content:center;}
+  .g-box u{position:absolute; width:26px; height:26px; border:0 solid var(--primary);}
+  .g-box u:nth-of-type(1){left:0; top:0; border-width:5px 0 0 5px; border-radius:10px 0 0 0;}
+  .g-box u:nth-of-type(2){right:0; top:0; border-width:5px 5px 0 0; border-radius:0 10px 0 0;}
+  .g-box u:nth-of-type(3){left:0; bottom:0; border-width:0 0 5px 5px; border-radius:0 0 0 10px;}
+  .g-box u:nth-of-type(4){right:0; bottom:0; border-width:0 5px 5px 0; border-radius:0 0 10px 0;}
+  .tut-arrow:disabled{opacity:.35; cursor:default;}
   .art-app{display:flex; flex-direction:column; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink);}
   .art-app img{width:88px; height:88px; border-radius:22px; box-shadow:0 6px 16px rgba(0,0,0,.18);}
   @media (max-height:640px){ .tut-art{height:150px;} .tut-art .art-row{padding:8px 12px;} .art-dialog p{display:none;} .art-dialog{padding:6px;} .art-opt{padding:7px 12px;} .tut-title{margin-top:12px; font-size:18px;} }
@@ -517,6 +538,7 @@
         <h2>계정</h2>
         <div class="hero-sub" id="accountText">-</div>
         <button class="btn btn-outline" style="margin-top:14px;" onclick="showIntro()">소개 화면 보기</button>
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="openGuide()">사용 방법</button>
         <button class="btn btn-outline" style="margin-top:10px;" onclick="logout()">로그아웃</button>
       </div>
     </div>
@@ -600,6 +622,21 @@
         <button class="tut-arrow" id="tutPrev" onclick="showTutorial(tutOs, tutStep - 1)" aria-label="이전"></button>
         <div class="tut-dots" id="tutDots"></div>
         <button class="tut-arrow" id="tutNext" onclick="nextTutorial()" aria-label="다음"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="guide" role="dialog" aria-modal="true" aria-labelledby="guideHeading" onclick="if(event.target===this) closeGuide()">
+    <div class="tut-box">
+      <div class="tut-head">
+        <h3 id="guideHeading">사용 방법</h3>
+        <button class="tut-x" onclick="closeGuide()" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+      </div>
+      <div id="guideBody"></div>
+      <div class="guide-nav">
+        <button class="tut-arrow" id="guidePrev" onclick="showGuide(guideStep - 1)" aria-label="이전"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="tut-dots" id="guideDots"></div>
+        <button class="tut-arrow" id="guideNext" onclick="guideStep === GUIDE.length - 1 ? closeGuide() : showGuide(guideStep + 1)"></button>
       </div>
     </div>
   </div>
@@ -797,6 +834,34 @@
   function sendAuth(pin){
     socket.emit('auth:login', { className: me.className, number: me.number, name: me.name, token: savedAuthToken(), pin });
   }
+  // 처음 쓰는 사람을 위한 사용 방법. 처음 입장할 때 한 번 뜨고 마이페이지에서 다시 볼 수 있다
+  const GUIDE_QR = '<svg width="52" height="52" viewBox="0 0 7 7" fill="#3b2226" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 0h3v3H0zm1 1v1h1V1zM4 0h3v3H4zm1 1v1h1V1zM0 4h3v3H0zm1 1v1h1V5zM4 4h1v1H4zm2 0h1v1H6zM5 5h1v1H5zM4 6h1v1H4zm2 0h1v1H6zM3 1h1v2H3zM3 4h1v1H3z"/></svg>';
+  const GUIDE = [
+    { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'모둠 예약은 모둠장만' },
+    { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 3번째 차례부터<br>고른 뒤에는 변경 불가' },
+    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면의 <b>알림 켜기</b> 누르기' },
+    { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'자리의 QR 찍기', desc:'5분 안에 인증<br><em>지나면 자리 취소</em>' },
+    { art:'<div class="g-one"><button class="btn btn-outline" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'퇴식한 날은 재예약 불가' },
+  ];
+  let guideStep = 0;
+  function openGuide(){
+    try{ localStorage.setItem('lunchGuideSeen', '1'); }catch(e){}
+    showGuide(0);
+    document.getElementById('guide').classList.add('active');
+  }
+  function closeGuide(){ document.getElementById('guide').classList.remove('active'); }
+  function showGuide(step){
+    guideStep = Math.min(Math.max(step, 0), GUIDE.length - 1);
+    const cur = GUIDE[guideStep];
+    const last = guideStep === GUIDE.length - 1;
+    document.getElementById('guideBody').innerHTML = `<div class="tut-art">${cur.art}</div>
+      <div class="tut-title">${cur.title}</div><div class="tut-desc" style="min-height:45px">${cur.desc}</div>`;
+    document.getElementById('guideDots').innerHTML = GUIDE.map((_, i) => `<i class="${i === guideStep ? 'on' : ''}"></i>`).join('');
+    document.getElementById('guidePrev').disabled = guideStep === 0;
+    const next = document.getElementById('guideNext');
+    next.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${last ? 'M5 13l4 4L19 7' : 'M9 5l7 7-7 7'}"/></svg>`;
+    next.setAttribute('aria-label', last ? '완료' : '다음');
+  }
   function enterApp(){
     document.getElementById('userLabel').textContent = `${me.className}반 ${me.number}번 · ${me.name}`;
     if(entered) return;
@@ -805,6 +870,7 @@
     document.getElementById('reserveCard').style.display = 'block';
     document.getElementById('adminCard').style.display = 'none';
     loadMeal();
+    try{ if(!localStorage.getItem('lunchGuideSeen')) openGuide(); }catch(e){}
   }
   function showPinModal(mode, err){
     pinMode = mode;
@@ -1357,6 +1423,7 @@
       document.getElementById('intro').classList.remove('active');
       closeTutorial();
       closeMeal();
+      closeGuide();
     }
     if(!myTurn) scanRetried = false;
     if(myTurn && !scanning && !document.hidden) startScan();
