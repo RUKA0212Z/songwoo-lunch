@@ -91,6 +91,7 @@
   .intro-step i{width:28px; height:28px; border-radius:50%; background:var(--primary); color:#fff; font-style:normal; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
   .intro-step b{display:block; font-size:15px; line-height:28px; color:var(--ink);}
   .intro-step span{font-size:13px; line-height:1.5; color:#8a6a65; word-break:keep-all;}
+  #introNote{display:none; font-size:13px; font-weight:700; color:#8a6a65; text-align:center; margin-bottom:10px;}
   .intro-actions{margin-top:auto; padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
 
   .topbar{
@@ -269,7 +270,7 @@
   <div id="intro">
     <div class="topbar">
       <div class="greet">송우고 급식 예약</div>
-      <h1>줄 서지 말고<br>폰으로 순번 받기</h1>
+      <h1 onclick="handleTitleTap()">줄 서지 말고<br>폰으로 순번 받기</h1>
     </div>
     <div class="intro-card">
       <div class="intro-step"><i>1</i><div><b>순번 예약</b><span>교실에서 버튼 한 번이면 돼요</span></div></div>
@@ -277,6 +278,7 @@
       <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>5분 안에 자리의 QR을 찍어요</span></div></div>
     </div>
     <div class="intro-actions">
+      <div id="introNote">예약은 설치한 앱에서만 가능</div>
       <button class="btn btn-primary" onclick="closeIntro()">시작</button>
     </div>
   </div>
@@ -285,6 +287,7 @@
     <button id="introBackBtn" onclick="showIntro()">‹ 소개</button>
     <div class="login-card">
       <h2 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">급식줄 예약</h2>
+      <div id="studentForm">
       <div class="desc">이름 · 반 · 번호</div>
       <input type="text" id="loginName" placeholder="이름" maxlength="20" autocomplete="off">
       <div class="login-row">
@@ -296,6 +299,7 @@
         <button class="btn btn-primary" onclick="login(false)">입장</button>
       </div>
       <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">앱 설치 방법</button>
+      </div>
       <div id="adminSecretBox" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--line);">
         <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
         <button class="btn btn-outline" style="margin-top:10px;" onclick="tryAdminLogin()">관리자 인증</button>
@@ -545,6 +549,7 @@
     if(titleTapCount >= 5){
       titleTapCount = 0;
       document.getElementById('adminSecretBox').style.display = 'block';
+      document.getElementById('intro').classList.remove('active');
     }
   }
 
@@ -623,6 +628,7 @@
   }
 
   function login(isAdmin){
+    if(!isStandalone()){ showIntro(); return; } // 예약은 설치한 앱에서만
     const name = document.getElementById('loginName').value.trim();
     const className = classSel.value;
     const number = numSel.value;
@@ -1441,6 +1447,11 @@
   // 소개 화면: 브라우저로 열면 매번, 설치한 앱에서는 처음 한 번만. 버튼으로 언제든 다시 볼 수 있다
   function showIntro(){ document.getElementById('intro').classList.add('active'); }
   function showIntroOnOpen(){
+    if(!isStandalone()){ // 사이트: 학생 로그인과 예약 없이 설치 안내만
+      document.getElementById('studentForm').style.display = 'none';
+      document.getElementById('introBackBtn').style.display = 'block';
+      document.getElementById('introNote').style.display = 'block';
+    }
     try{
       if(sessionStorage.getItem('lunchAdminToken')) return;
       if(isStandalone() && (localStorage.getItem('lunchIntroSeen') || localStorage.getItem('lunchUser'))) return;
@@ -1449,8 +1460,8 @@
   }
   function closeIntro(){
     try{ localStorage.setItem('lunchIntroSeen', '1'); }catch(e){}
+    if(!isStandalone()){ openTutorial(); return; } // 사이트는 설치 안내를 닫으면 다시 소개 화면
     document.getElementById('intro').classList.remove('active');
-    if(!isStandalone()) openTutorial(); // 설치한 앱이 아니면 설치 방법부터 안내 (닫으면 로그인)
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
