@@ -370,6 +370,8 @@
   .art-opt small{display:block; white-space:nowrap; font-size:10px; font-weight:500; color:#555;}
   .art-opt.art-no{opacity:.6;}
   .art-opt b{margin-left:auto; color:#c0392b; font-size:20px;}
+  .sound-note{margin:12px 20px 4px; padding:14px; border-radius:14px; background:#d6f1f3; color:#1f7f8a; font-size:13px; font-weight:600; text-align:left;}
+  .sound-note b{display:block; font-size:17px; font-weight:800; margin-bottom:2px;}
   .tut-desc em{font-style:normal; font-weight:800; color:#1f7f8a;}
   .art-sheet{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 12px; font-size:14px; color:#1677ff;}
   .art-sheet em{font-style:normal; color:#1f1f1f; font-weight:700;}
@@ -705,6 +707,7 @@
   <div id="notifPopup" role="dialog" aria-modal="true" aria-labelledby="notifTitle" onclick="if(event.target===this) closeNotifHelp()">
     <div class="meal-box">
       <div class="meal-head"><span>알림 설정</span><h3 id="notifTitle">팝업·진동 켜기</h3></div>
+      <div class="sound-note"><b>폰을 소리 모드로 바꿔주세요</b>무음이면 내 차례를 놓칠 수 있어요</div>
       <div id="notifList"></div>
       <div class="meal-foot"><button class="btn btn-primary" onclick="closeNotifHelp()">확인</button></div>
     </div>
@@ -906,7 +909,7 @@
   const GUIDE = [
     { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'예약이 열리면 홈 화면에서 예약해요.<br>혼자면 <b>개인&nbsp;예약</b>, 친구들과 먹으면 <b>모둠&nbsp;예약</b>을 눌러요.<br>모둠은 코드로 최대 6명까지 모일 수 있고, 예약과 자리 고르기는 모둠장만 해요.' },
     { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 다섯 번째 팀의 차례가 되면 자리를 고를 수 있어요.<br><em>그때 1층으로 내려와 주세요.</em><br>한 번 고르면 바꿀 수 없고, 고르지 않으면 빈자리에 자동으로 배정돼요.<br>모둠은 모둠장이 고른 번호부터 이어서 배정돼요.<br>예) 4명이 A7을 고르면 A7, A8, A9, A10' },
-    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 3분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>지금 몇 번째 팀인지, 언제 자리를 고를 수 있는지, 언제 내 차례인지 알려드려요.', push:true },
+    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 3분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>지금 몇 번째 팀인지, 언제 자리를 고를 수 있는지, 언제 내 차례인지 알려드려요.<br><em>폰은 꼭 소리 모드로 바꿔주세요.</em>', push:true },
     { art:`<div class="g-qr"><div class="g-time">02:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'QR 인증', desc:'내 차례가 되면 인증 화면과 카메라가 켜져요.<br><em>3분 안에</em> 급식을 받고 내 자리의 QR을 찍어주세요.<br>시간 안에 인증하지 못하면 순번이 세 팀 뒤로 밀려요.<br>두 번째 놓치면 예약이 취소돼요.<br>모둠원도 각자 인증해야 해요.' },
     { art:'<div class="g-one"><button class="btn btn-primary art-hit-btn" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'취식 완료', desc:'<em>다 먹으면 꼭 취식 완료를 눌러주세요!</em><br>그래야 다음 친구가 바로 앉을 수 있어요.<br>누르지 않아도 인증하고 10분이 지나면 자동으로 퇴식 처리돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
   ];
@@ -1710,7 +1713,7 @@
   function openNotifHelp(){
     const steps = /iPhone|iPad|iPod/i.test(navigator.userAgent)
       ? ['설정 → 알림 → 급식예약', '배너 켜기', '사운드 켜기']
-      : ['설정 → 알림 → 앱 알림 → 급식예약', '팝업으로 표시 켜기', '폰은 소리 또는 진동 모드'];
+      : ['설정 → 알림 → 앱 알림 → 급식예약', '팝업으로 표시 켜기'];
     document.getElementById('notifList').innerHTML = steps.map((t, i) => `<div>${i + 1}. ${esc(t)}</div>`).join('');
     document.getElementById('notifPopup').classList.add('active');
   }
