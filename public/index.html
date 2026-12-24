@@ -513,22 +513,31 @@
         <div class="menu-list" id="mealList"></div>
       </div>
 
-      <div class="card" id="adminCard" style="display:none;">
-        <h2>관리자 컨트롤</h2>
+    </div>
+
+    <div class="screen" id="screen-admin">
+      <div class="card" style="margin-top:14px;">
+        <h2>진행</h2>
         <button class="btn btn-orange" id="openBtn" onclick="adminOpenReservations()">예약 시작</button>
         <button class="btn btn-primary" id="startBtn" style="margin-top:10px;" onclick="adminStart()">좌석 배정 시작</button>
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="adminReset()">전체 초기화</button>
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="adminPrintQr()">좌석 QR 인쇄</button>
-        <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
-          <div class="hero-sub" style="margin-bottom:6px;">PIN을 잊은 학생 계정 초기화</div>
-          <div class="login-row">
-            <select id="resetClass"></select>
-            <select id="resetNumber"></select>
-          </div>
-          <button class="btn btn-outline" onclick="adminResetAccount()">이 학생 PIN 초기화</button>
-        </div>
       </div>
-
+      <div class="card">
+        <h2>좌석 QR</h2>
+        <button class="btn btn-outline" onclick="adminPrintQr()">좌석 QR 인쇄</button>
+      </div>
+      <div class="card">
+        <h2>PIN 초기화</h2>
+        <div class="login-row">
+          <select id="resetClass" aria-label="반"></select>
+          <select id="resetNumber" aria-label="번호"></select>
+        </div>
+        <button class="btn btn-outline" onclick="adminResetAccount()">이 학생 PIN 초기화</button>
+      </div>
+      <div class="card">
+        <h2>데이터 초기화</h2>
+        <button class="btn btn-outline" onclick="adminReset()">예약·좌석 초기화</button>
+        <button class="btn btn-outline" style="margin-top:10px; color:#d64545; border-color:#d64545;" onclick="adminWipe()">모든 데이터 삭제</button>
+      </div>
     </div>
 
     <div class="screen" id="screen-map">
@@ -685,6 +694,9 @@
     <div class="nav-item" data-screen="screen-my" onclick="switchScreen('screen-my', this)">
       <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>마이페이지
     </div>
+    <div class="nav-item" id="adminNav" data-screen="screen-admin" style="display:none;" onclick="switchScreen('screen-admin', this)">
+      <div class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div>관리자
+    </div>
   </div>
 
 </div>
@@ -778,10 +790,12 @@
         document.getElementById('loginScreen').style.display = 'none';
         document.getElementById('userLabel').textContent = '관리자 모드';
         document.getElementById('reserveCard').style.display = 'none';
-        document.getElementById('adminCard').style.display = 'block';
+        document.getElementById('adminNav').style.display = '';
+        switchScreen('screen-admin', document.getElementById('adminNav'));
         document.getElementById('adminPasswordInput').value = '';
         socket = adminSocket;
         bindCommonHandlers(socket);
+        socket.on('admin:wiped', () => showToast('모든 데이터를 삭제했어요'));
         socket.on('admin:resetAccountResult', (r) => showToast(!r.ok ? '초기화하지 못했어요'
           : r.existed ? `${r.className}반 ${r.number}번 PIN을 초기화했어요` : `${r.className}반 ${r.number}번은 아직 등록되지 않았어요`));
         loadMeal();
@@ -893,7 +907,6 @@
     entered = true;
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('reserveCard').style.display = 'block';
-    document.getElementById('adminCard').style.display = 'none';
     loadMeal();
     try{ if(!localStorage.getItem('lunchGuideSeen')) openGuide(); }catch(e){}
   }
@@ -1055,6 +1068,11 @@
   }
   function adminOpenReservations(){ socket.emit('admin:openReservations'); }
   function adminStart(){ socket.emit('admin:start'); }
+  function adminWipe(){
+    if(!confirm('모든 데이터를 삭제할까요?\n학생 PIN, 알림 설정, 예약, 모둠, 좌석이 전부 지워져요.')) return;
+    if(!confirm('되돌릴 수 없어요. 정말 삭제할까요?')) return;
+    socket.emit('admin:wipe');
+  }
   function adminPrintQr(){ socket.emit('admin:qr'); }
   function printQr(cards){
     const area = document.getElementById('printArea');
