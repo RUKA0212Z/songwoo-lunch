@@ -146,6 +146,9 @@
     color:#fff; position:relative;
   }
   .topbar .greet{font-size:12px; color:#ffd9d3; letter-spacing:.3px; font-weight:500;}
+  #guideBtn{position:absolute; right:96px; top:calc(env(safe-area-inset-top,0px) + 11px); width:30px; height:30px; border:none; border-radius:50%; background:rgba(255,255,255,.28); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  /* 누르는 자리는 44px 로 넓힌다 */
+  #guideBtn::after{content:''; position:absolute; inset:-7px;}
   #reloadBtn{position:absolute; right:16px; top:calc(env(safe-area-inset-top,0px) + 12px); border:none; border-radius:14px;
     background:rgba(255,255,255,.25); color:#fff; font-size:12px; font-weight:700; padding:6px 11px; cursor:pointer;}
   .topbar h1{font-size:19px; font-weight:800; margin-top:3px; letter-spacing:-.3px;}
@@ -452,6 +455,7 @@
     <div class="greet">송우고 급식 예약</div>
     <h1 id="userLabel">오늘의 급식</h1>
     <button id="reloadBtn" onclick="location.reload()" aria-label="새로고침">새로고침</button>
+    <button id="guideBtn" onclick="openGuide()" aria-label="사용 방법"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.6-2.8 4.3M12 18.4h.01"/></svg></button>
   </div>
 
   <div class="content-area">
