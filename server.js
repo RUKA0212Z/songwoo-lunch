@@ -565,9 +565,9 @@ function tryAssignTurn() {
   }
 }
 
-// 차례를 놓친 팀: 첫 번째는 세 팀 뒤로, 두 번째는 맨 뒤로. 세 번째는 만료(안 온 팀이 끝없이 돌지 않게)
+// 차례를 놓친 팀: 첫 번째는 세 팀 뒤로, 두 번째는 예약 취소(expired)
 const MISS_PUSHBACK = 3;
-const MAX_MISSES = 3;
+const MAX_MISSES = 2;
 function pushBackInQueue(res) {
   const idx = reservations.indexOf(res);
   const wasCurrent = currentTurnIndex === idx;
@@ -579,7 +579,7 @@ function pushBackInQueue(res) {
     priorityLocked: false, skipCount: 0, pushedSelect: false, pushedQueue: undefined, appleStage: undefined,
   });
   let at = reservations.length;
-  if (res.missCount === 1 && currentTurnIndex !== -2) {
+  if (currentTurnIndex !== -2) {
     let passed = 0;
     for (let i = currentTurnIndex + 1; i < reservations.length; i++) {
       const other = reservations[i];
@@ -619,6 +619,8 @@ function handleTurnTimeout(resId) {
       broadcastState();
       return;
     }
+    const payload = { title: '예약이 취소됐어요', body: '두 번 인증하지 못했어요. 다시 예약할 수 있어요', tag: 'missed', urgent: false };
+    for (const m of res.members) sendPush(m, payload);
   }
 
   res.seatIds = [...res.confirmedSeatIds];

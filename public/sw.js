@@ -39,9 +39,10 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  // 내 차례가 되면 실시간 순번 알림은 치운다
-  const clearQueue = data.tag === 'turn'
-    ? self.registration.getNotifications({ tag: 'queue' }).then((list) => list.forEach((n) => n.close()))
+  // 내 차례가 되면 실시간 순번 알림을, 놓쳐서 밀리면 지난 차례 알림을 치운다
+  const stale = { turn: 'queue', missed: 'turn' }[data.tag];
+  const clearQueue = stale
+    ? self.registration.getNotifications({ tag: stale }).then((list) => list.forEach((n) => n.close()))
     : Promise.resolve();
   event.waitUntil(clearQueue.then(() =>
     self.registration.showNotification(data.title || '급식줄 예약', {
