@@ -315,6 +315,9 @@
   .art-menu{width:100%; background:#fff; border-radius:14px; padding:6px; box-shadow:0 4px 14px rgba(0,0,0,.12);}
   .art-row{display:flex; align-items:center; gap:12px; padding:13px 12px; border-radius:10px; font-size:14px; font-weight:600; color:#1f1f1f;}
   .art-row.dim{opacity:.35; font-weight:500;}
+  .art-row.art-no{color:#c0392b; margin-top:4px;}
+  .art-no span{text-decoration:line-through;}
+  .tut-desc em{font-style:normal; font-weight:800; color:#c0392b;}
   .art-btn{width:60px; height:60px; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; color:#1677ff;}
   .art-sheet{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 12px; font-size:14px; color:#1677ff;}
   .art-sheet em{font-style:normal; color:#1f1f1f; font-weight:700;}
@@ -1479,7 +1482,8 @@
     android: [
       { art: CHROME_ICON, title:'크롬으로 열기', desc:'카카오톡 말고 <b>크롬</b>에서 열어요' },
       { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line('M12 5h.01M12 12h.01M12 19h.01', 26)}</i></div>`, title:'⋮ 누르기', desc:'화면 오른쪽 위에 있어요' },
-      { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'목록을 아래로 내리면 보여요.<br>다음 창에서 <b>설치</b>' },
+      { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'목록을 아래로 내리면 보여요' },
+      { art:`<div class="art-menu">${row('설치', line('M12 4v11M7 11l5 5 5-5M5 20h14', 24), true)}<div class="art-row art-no">${line('M6 6l12 12M18 6L6 18', 24)}<span>바로가기 만들기</span></div></div>`, title:'설치 누르기', desc:'<b>설치</b>를 골라요<br><em>바로가기는 예약 불가</em>' },
       APP_STEP,
     ],
   };
