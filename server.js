@@ -268,8 +268,22 @@ function durationText(ms) {
 }
 
 // 상태가 바뀔 때마다 호출: 새로 알려야 할 사람에게만 한 번씩 알림을 보낸다
-// 아이폰은 알림을 조용히 바꿀 수 없어서(올 때마다 울림) 실시간 순번은 보내지 않는다
+// 아이폰은 알림을 조용히 바꿀 수 없어서(올 때마다 울림) 실시간 순번 대신 앞에 5팀, 3팀, 1팀일 때만 보낸다
 const isApplePush = (sub) => sub.endpoint.includes('.push.apple.com');
+
+function notifyAppleQueue(r, i) {
+  if (!adminStarted || r.pendingSeatIds.length || r.priorityLocked || currentTurnIndex < 0 || i <= currentTurnIndex) return;
+  const ahead = turnsUntil(i);
+  const stage = ahead <= 1 ? 1 : ahead <= 3 ? 3 : ahead <= 5 ? 5 : 0;
+  if (!stage || r.appleStage === stage) return;
+  r.appleStage = stage;
+  const payload = { title: `내 앞 ${ahead}팀`, body: `지금 ${currentTurnIndex + 1}번째 팀 · 내 순번 ${i + 1}번`, tag: 'queue' };
+  for (const [n, m] of r.members.entries()) {
+    // 3팀 때 모둠장(혼자면 본인)은 "자리를 미리 고를 수 있어요" 알림을 이미 받는다
+    if (stage === 3 && n === 0 && r.pushedSelect) continue;
+    sendPush(m, payload, (sub) => !isApplePush(sub));
+  }
+}
 
 function dispatchPushes() {
   if (!pushEnabled) return;
@@ -306,6 +320,7 @@ function dispatchPushes() {
         tag: 'select', urgent: false,
       });
     }
+    notifyAppleQueue(r, i);
   }
 }
 // 차례인데 아직 인증하지 않은 사람에게 1분마다 다시 알린다. 인증하거나 시간이 끝나면 멈춘다
