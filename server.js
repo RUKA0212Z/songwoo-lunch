@@ -261,9 +261,9 @@ function notifyAppleQueue(r, i) {
   if (!stage || r.appleStage === stage) return;
   r.appleStage = stage;
   const payload = { title: `내 앞 ${ahead}팀`, body: `지금 ${currentTurnIndex + 1}번째 팀 · 내 순번 ${i + 1}번`, tag: 'queue' };
-  for (const [n, m] of r.members.entries()) {
-    // 3팀 때 모둠장(혼자면 본인)은 "자리를 미리 고를 수 있어요" 알림을 이미 받는다
-    if (stage === 3 && n === 0 && r.pushedSelect) continue;
+  // 3팀 때는 "곧 내 차례예요" 알림을 이미 받는다
+  if (stage === 3 && r.pushedSelect) return;
+  for (const m of r.members) {
     sendPush(m, payload, (sub) => !isApplePush(sub));
   }
 }
@@ -292,16 +292,17 @@ function dispatchPushes() {
         for (const m of r.members) sendPush(m, payload);
       }
     } else if (!r.pushedSelect && canSelectSeat(r)) {
-      // 좌석을 미리 고를 수 있게 됨 -> 선택 권한이 있는 사람(개인 본인, 모둠장)에게
+      // 좌석을 미리 고를 수 있게 됨 (내 앞 3번째) -> 모둠원 전원에게. 고르는 건 모둠장만
       r.pushedSelect = true;
       const ahead = turnsUntil(reservations.indexOf(r));
-      sendPush(r.members[0], {
-        title: '곧 내 차례예요',
-        body: adminStarted && ahead > 0
-          ? `앞으로 ${ahead}번째예요. 지금 원하는 자리를 미리 고를 수 있어요.`
-          : '곧 좌석 배정이 시작돼요. 지금 원하는 자리를 미리 고를 수 있어요.',
-        tag: 'select', urgent: false,
-      });
+      const when = adminStarted && ahead > 0 ? `앞으로 ${ahead}번째예요.` : '곧 좌석 배정이 시작돼요.';
+      for (const [n, m] of r.members.entries()) {
+        sendPush(m, {
+          title: '곧 내 차례예요',
+          body: `${when} ${n === 0 ? '지금 원하는 자리를 미리 고를 수 있어요.' : '지금 모둠장이 자리를 고를 수 있어요.'}`,
+          tag: 'select', urgent: false,
+        });
+      }
     }
     notifyAppleQueue(r, i);
   }
@@ -576,6 +577,38 @@ function pushBackInQueue(res) {
   } else if (currentTurnIndex === -2) {
     currentTurnIndex = at;
     tryAssignTurn();
+  }
+}
+
+// 모둠 예약에서 한 사람만 빠진다. 그 사람 몫의 자리 하나를 내놓고 나머지는 그대로 간다
+function removeMember(res, id) {
+  const free = (seatId) => {
+    const seat = seats.find((s) => s.id === seatId);
+    if (seat) { seat.status = 'empty'; seat.occupiedBy = null; }
+  };
+  res.members = res.members.filter((m) => !sameUser(m, id));
+  res.size = res.members.length;
+  const { className, number, name } = res.members[0]; // 모둠장이 빠지면 다음 사람이 모둠장
+  Object.assign(res, { className, number, name });
+
+  if (res.pendingSeatIds.length) {
+    // 이미 인증했으면 그 자리를, 아니면 아직 인증 안 된 자리 중 뒤쪽 하나를
+    const mineSeat = Object.keys(res.seatConfirmedBy).find((k) => sameUser(res.seatConfirmedBy[k], id))
+      || [...res.pendingSeatIds].reverse().find((k) => !res.confirmedSeatIds.includes(k));
+    delete res.seatConfirmedBy[mineSeat];
+    res.confirmedSeatIds = res.confirmedSeatIds.filter((k) => k !== mineSeat);
+    res.pendingSeatIds = res.pendingSeatIds.filter((k) => k !== mineSeat);
+    free(mineSeat);
+    if (res.confirmedSeatIds.length >= res.size) { // 남은 사람이 모두 인증한 상태
+      if (turnTimers[res.id]) { clearTimeout(turnTimers[res.id]); delete turnTimers[res.id]; }
+      finalizeAssignment(res);
+      if (currentTurnIndex === reservations.indexOf(res)) {
+        advanceToNextEligible();
+        tryAssignTurn();
+      }
+    }
+  } else if (res.heldSeatIds.length) {
+    free(res.heldSeatIds.pop());
   }
 }
 
@@ -1046,6 +1079,13 @@ io.on('connection', (socket) => {
     }
     const isMember = res.members.some(m => m.className === className && m.number === number);
     if (!isMember) return;
+
+    if (res.members.length > 1) {
+      removeMember(res, id);
+      checkPriorityLocked();
+      broadcastState();
+      return;
+    }
 
     if (turnTimers[res.id]) { clearTimeout(turnTimers[res.id]); delete turnTimers[res.id]; }
     for (const seatId of [...res.pendingSeatIds, ...res.heldSeatIds]) {
