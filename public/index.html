@@ -496,6 +496,15 @@
   .ask-btns .btn{margin:0; min-height:50px; padding:12px 8px;}
   #askOk.danger{background:#e0575b;}
   @media (prefers-reduced-motion:reduce){ .ask-box{animation:none;} }
+  /* ---------- 두 칸 고르기: 흰 칸이 미끄러진다 (지원하지 않는 폰은 바로 바뀐다) ---------- */
+  @supports selector(:has(*)){
+    .seg, #tutTabs{position:relative;}
+    .seg::before, #tutTabs::before{content:""; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px); border-radius:9px; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.08); transition:transform .42s cubic-bezier(.34,1.4,.64,1);}
+    .seg:has(button:nth-child(2).on)::before, #tutTabs:has(button:nth-child(2).on)::before{transform:translateX(100%);}
+    .seg button, #tutTabs button{position:relative; z-index:1; transition:color .25s ease;}
+    .seg button.on, #tutTabs button.on{background:transparent; box-shadow:none;}
+    @media (prefers-reduced-motion:reduce){ .seg::before, #tutTabs::before{transition:none;} }
+  }
 </style>
 </head>
 <body>
