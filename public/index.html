@@ -124,17 +124,17 @@
     #intro .topbar h1 br{display:none;}
     #intro .topbar h1{font-size:19px;}
   }
-  #mealPopup{display:none; position:absolute; inset:0; z-index:130; background:rgba(59,34,38,.55); align-items:center; justify-content:center; padding:24px;}
-  #mealPopup.active{display:flex;}
+  #mealPopup, #notifPopup{display:none; position:absolute; inset:0; z-index:130; background:rgba(59,34,38,.55); align-items:center; justify-content:center; padding:24px;}
+  #mealPopup.active, #notifPopup.active{display:flex;}
   .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden; animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
   @keyframes mealIn{from{opacity:0; transform:scale(.95);}}
   @media (prefers-reduced-motion:reduce){ .meal-box{animation:none;} }
   .meal-head{flex-shrink:0; padding:24px; background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%); color:#fff;}
   .meal-head span{font-size:13px; font-weight:700;}
   .meal-head h3{font-size:24px; font-weight:800; margin-top:4px;}
-  #mealPopupList{overflow-y:auto; padding:8px 24px 4px;}
-  #mealPopupList div{padding:14px 0; border-bottom:1px solid var(--line); font-size:16px; font-weight:600; color:var(--ink); text-align:left; word-break:keep-all;}
-  #mealPopupList div:last-child{border-bottom:none;}
+  #mealPopupList, #notifList{overflow-y:auto; padding:8px 24px 4px;}
+  #mealPopupList div, #notifList div{padding:14px 0; border-bottom:1px solid var(--line); font-size:16px; font-weight:600; color:var(--ink); text-align:left; word-break:keep-all;}
+  #mealPopupList div:last-child, #notifList div:last-child{border-bottom:none;}
   .meal-foot{flex-shrink:0; padding:12px 24px 24px;}
 
   .intro-actions{margin-top:auto; padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
@@ -554,6 +554,7 @@
         <div class="hero-sub" id="accountText">-</div>
         <button class="btn btn-outline" style="margin-top:14px;" onclick="showIntro()">소개 화면 보기</button>
         <button class="btn btn-outline" style="margin-top:10px;" onclick="openGuide()">사용 방법</button>
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="openNotifHelp()">알림 팝업·진동 설정</button>
         <button class="btn btn-outline" style="margin-top:10px;" onclick="logout()">로그아웃</button>
       </div>
     </div>
@@ -661,6 +662,14 @@
       <div class="meal-head"><span>오늘 급식 · 중식</span><h3 id="mealPopupDate"></h3></div>
       <div id="mealPopupList"></div>
       <div class="meal-foot"><button class="btn btn-primary" onclick="closeMeal()">닫기</button></div>
+    </div>
+  </div>
+
+  <div id="notifPopup" role="dialog" aria-modal="true" aria-labelledby="notifTitle" onclick="if(event.target===this) closeNotifHelp()">
+    <div class="meal-box">
+      <div class="meal-head"><span>알림 설정</span><h3 id="notifTitle">팝업·진동 켜기</h3></div>
+      <div id="notifList"></div>
+      <div class="meal-foot"><button class="btn btn-primary" onclick="closeNotifHelp()">확인</button></div>
     </div>
   </div>
 
@@ -1152,7 +1161,7 @@
   // 앱이 뒤로 가면 카메라를 끄고, 돌아오면 다시 켠다
   document.addEventListener('visibilitychange', () => {
     if(document.hidden) stopScan();
-    else if(document.getElementById('turnAlert').classList.contains('active')){ scanRetried = false; restartScan(); }
+    else if(document.getElementById('turnAlert').classList.contains('active')){ buzzTurn(); scanRetried = false; restartScan(); }
   });
 
   // seatId 없이 부르면 임시 인증 버튼
@@ -1319,6 +1328,12 @@
     container.style.height = (totalRowsHeight + 40) + 'px';
   }
 
+  let turnBuzzed = false;
+  function buzzTurn(){
+    if(turnBuzzed || document.hidden) return;
+    turnBuzzed = true;
+    if(navigator.vibrate) navigator.vibrate([600, 200, 600, 200, 600]);
+  }
   function render(){
     if(!state) return;
     const mine = findMine();
@@ -1450,7 +1465,11 @@
       closeTutorial();
       closeMeal();
       closeGuide();
+      closeNotifHelp();
     }
+    // 앱을 켜 둔 채 차례가 되면 한 번 길게 진동 (아이폰은 지원하지 않는다)
+    if(!myTurn) turnBuzzed = false;
+    else buzzTurn();
     if(!myTurn) scanRetried = false;
     if(myTurn && !scanning && !document.hidden) startScan();
     if(!myTurn && scanning) stopScan();
@@ -1555,10 +1574,19 @@
     }
     card.style.display = 'block';
   }
+  // 화면 위 팝업과 진동은 폰 설정이 정하므로, 켜는 곳을 알려준다
+  function openNotifHelp(){
+    const steps = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      ? ['설정 → 알림 → 급식예약', '배너 켜기', '사운드 켜기']
+      : ['설정 → 알림 → 앱 알림 → 급식예약', '팝업으로 표시 켜기', '폰은 소리 또는 진동 모드'];
+    document.getElementById('notifList').innerHTML = steps.map((t, i) => `<div>${i + 1}. ${esc(t)}</div>`).join('');
+    document.getElementById('notifPopup').classList.add('active');
+  }
+  function closeNotifHelp(){ document.getElementById('notifPopup').classList.remove('active'); }
   async function enablePush(){
     try{
       const perm = await Notification.requestPermission();
-      if(perm === 'granted') await ensurePushSubscribed(true);
+      if(perm === 'granted'){ await ensurePushSubscribed(true); openNotifHelp(); }
     }catch(e){ console.error(e); }
     updatePushCard();
   }
