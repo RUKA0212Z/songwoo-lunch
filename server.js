@@ -149,7 +149,7 @@ app.get('/api/meal', async (req, res) => {
 // ===== 좌석 배정 상태 =====
 const SKIP_CAP = 1;
 const MAX_GROUP_SIZE = 6;
-const SELECT_WINDOW = 3; // 내 앞 N번째 차례가 시작되면 좌석을 미리 고를 수 있다
+const SELECT_WINDOW = 5; // 내 앞 N번째 차례가 시작되면 좌석을 미리 고를 수 있다
 const MAX_NAME_LEN = 20;
 const MAX_PENDING_GROUPS = 300;
 
@@ -261,8 +261,8 @@ function notifyAppleQueue(r, i) {
   if (!stage || r.appleStage === stage) return;
   r.appleStage = stage;
   const payload = { title: `내 앞 ${ahead}팀`, body: `지금 ${currentTurnIndex + 1}번째 팀 · 내 순번 ${i + 1}번`, tag: 'queue' };
-  // 3팀 때는 "곧 내 차례예요" 알림을 이미 받는다
-  if (stage === 3 && r.pushedSelect) return;
+  // 5팀 때는 "곧 내 차례예요" 알림을 이미 받는다
+  if (stage === 5 && r.pushedSelect) return;
   for (const m of r.members) {
     sendPush(m, payload, (sub) => !isApplePush(sub));
   }
@@ -292,14 +292,14 @@ function dispatchPushes() {
         for (const m of r.members) sendPush(m, payload);
       }
     } else if (!r.pushedSelect && canSelectSeat(r)) {
-      // 좌석을 미리 고를 수 있게 됨 (내 앞 3번째) -> 모둠원 전원에게. 고르는 건 모둠장만
+      // 좌석을 미리 고를 수 있게 됨 (내 앞 5번째) -> 모둠원 전원에게. 고르는 건 모둠장만
       r.pushedSelect = true;
       const ahead = turnsUntil(reservations.indexOf(r));
       const when = adminStarted && ahead > 0 ? `앞으로 ${ahead}번째예요.` : '곧 좌석 배정이 시작돼요.';
       for (const [n, m] of r.members.entries()) {
         sendPush(m, {
           title: '곧 내 차례예요',
-          body: `${when} ${n === 0 ? '지금 원하는 자리를 미리 고를 수 있어요.' : '지금 모둠장이 자리를 고를 수 있어요.'}`,
+          body: `${when} 1층으로 내려와 주세요. ${n === 0 ? '지금 원하는 자리를 미리 고를 수 있어요.' : '지금 모둠장이 자리를 고를 수 있어요.'}`,
           tag: 'select', urgent: false,
         });
       }
@@ -331,8 +331,8 @@ function remindTurns() {
 }
 setInterval(() => { try { remindTurns(); } catch (e) { console.error('[turn remind]', e); } }, 1000);
 
-// 테스트할 때 TURN_TIMEOUT_SEC=20 처럼 주면 5분 대신 20초로 확인 가능
-const TURN_TIMEOUT_MS = (parseInt(process.env.TURN_TIMEOUT_SEC) || 300) * 1000;
+// 테스트할 때 TURN_TIMEOUT_SEC=20 처럼 주면 3분 대신 20초로 확인 가능
+const TURN_TIMEOUT_MS = (parseInt(process.env.TURN_TIMEOUT_SEC) || 180) * 1000;
 // 착석 후 퇴식을 안 눌러도 이 시간이 지나면 좌석을 비운다 (테스트는 AUTO_RELEASE_SEC=20)
 const AUTO_RELEASE_MS = (parseInt(process.env.AUTO_RELEASE_SEC) || 10 * 60) * 1000;
 
