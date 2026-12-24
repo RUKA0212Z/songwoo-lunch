@@ -291,7 +291,7 @@ function dispatchPushes() {
 // 테스트할 때 TURN_TIMEOUT_SEC=20 처럼 주면 5분 대신 20초로 확인 가능
 const TURN_TIMEOUT_MS = (parseInt(process.env.TURN_TIMEOUT_SEC) || 300) * 1000;
 // 착석 후 퇴식을 안 눌러도 이 시간이 지나면 좌석을 비운다 (테스트는 AUTO_RELEASE_SEC=20)
-const AUTO_RELEASE_MS = (parseInt(process.env.AUTO_RELEASE_SEC) || 20 * 60) * 1000;
+const AUTO_RELEASE_MS = (parseInt(process.env.AUTO_RELEASE_SEC) || 10 * 60) * 1000;
 
 let seats = [];
 let reservations = [];

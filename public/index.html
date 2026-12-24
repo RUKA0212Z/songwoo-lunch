@@ -351,7 +351,7 @@
   /* 사용 방법 그림 */
   .g-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%;}
   .g-btns .btn, .g-one .btn{margin:0; pointer-events:none;}
-  .g-one{width:100%;} .g-one .btn{background:#fff;}
+  .g-one{width:100%;} .g-one .art-hit-btn{outline:4px solid #bfe9ee; outline-offset:4px;}
   .g-card{width:100%; background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.1);}
   .g-card b{display:block; font-size:13px; color:var(--ink); margin-bottom:8px;}
   .g-seats{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
@@ -457,7 +457,7 @@
         </div>
         <div class="hero-row"><span class="hero-num" id="myQueueNum">-</span><span class="hero-unit">번째</span></div>
         <div class="hero-sub" id="currentServingText">예약 시작 전</div>
-        <button class="btn btn-outline" id="releaseBtn" style="display:none; margin-top:14px;" onclick="releaseSeat()">취식 완료 (퇴식)</button>
+        <button class="btn btn-primary" id="releaseBtn" style="display:none; margin-top:14px;" onclick="releaseSeat()">취식 완료 (퇴식)</button>
       </div>
 
       <div class="card" id="selectCard" style="display:none;">
@@ -842,7 +842,7 @@
     { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 3번째 차례가 시작되면 좌석지도에서 자리를 고를 수 있어요.<br>한 번 고르면 바꿀 수 없고, 안 고르면 자동으로 배정돼요.<br>모둠은 모둠장이 시작 자리를 골라요.' },
     { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>자리를 고를 수 있을 때와 내 차례가 됐을 때 알려드려요.' },
     { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'자리의 QR 찍기', desc:'내 차례가 되면 자리가 정해지고 카메라가 켜져요.<br><em>5분 안에</em> 그 자리의 QR을 찍어주세요.<br>시간이 지나면 자리가 취소되고, 다시 예약하면 맨 뒤 순번이에요.<br>모둠은 각자 찍어야 해요.' },
-    { art:'<div class="g-one"><button class="btn btn-outline" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'다 먹으면 <b>취식 완료</b>를 눌러 자리를 비워주세요.<br>안 눌러도 20분이 지나면 자동으로 퇴식돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
+    { art:'<div class="g-one"><button class="btn btn-primary art-hit-btn" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'<em>다 먹으면 꼭 취식 완료를 눌러주세요!</em><br>눌러야 다음 친구가 바로 앉을 수 있어요.<br>안 눌러도 10분이 지나면 자동으로 퇴식돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
   ];
   let guideStep = 0;
   function openGuide(){
