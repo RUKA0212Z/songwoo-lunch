@@ -1301,7 +1301,7 @@
   function cancelReservation(){
     const mine = findMine();
     if(!mine) return;
-    if(!confirm(mine.members.length > 1 ? '모둠에서 나만 빠질까요?\n다른 모둠원의 예약은 그대로예요.' : '예약을 취소하시겠어요?')) return;
+    if(!confirm(mine.members.length > 1 ? '예약을 취소하시겠어요?\n내 예약만 취소되고 다른 모둠원은 그대로예요.' : '예약을 취소하시겠어요?')) return;
     socket.emit('cancelReservation', { reservationId: mine.id, className: me.className, number: me.number });
   }
 
@@ -1569,7 +1569,6 @@
       const cancelBtn = document.getElementById('cancelBtn');
       if(cancelBtn){
         cancelBtn.style.display = (mine && mine.status === 'waiting') ? 'block' : 'none';
-        cancelBtn.textContent = mine && mine.members.length > 1 ? '나만 빠지기' : '예약 취소';
       }
     }
 
