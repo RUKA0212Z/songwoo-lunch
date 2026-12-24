@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const webpush = require('web-push');
 const qrcode = require('qrcode-generator');
+const store = require('./store');
 
 const app = express();
 const server = http.createServer(app);
@@ -84,8 +85,7 @@ setInterval(() => {
 }, 10 * 60 * 1000).unref();
 
 // ===== 푸시 알림 (웹 푸시) =====
-// VAPID 키가 환경변수에 없으면 서버가 켜질 때 새로 만든다. 알림 구독도 메모리에만 있어 지금은 문제없다.
-// 구독을 DB 에 저장하게 되면(로드맵 15) 고정 키를 환경변수로 넣어야 한다.
+// VAPID 키가 환경변수에 없으면 서버가 켜질 때 새로 만든다. DB 가 있으면 저장해 두고 계속 같은 키를 쓴다.
 let VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
 let VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
 if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
@@ -94,8 +94,11 @@ if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
 }
 const VAPID_SUBJECT = process.env.VAPID_SUBJECT || process.env.RENDER_EXTERNAL_URL || 'mailto:admin@songwoo-lunch.invalid';
 let pushEnabled = true;
-try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); }
-catch (e) { console.error('[경고] VAPID 설정이 올바르지 않아 푸시 알림을 끕니다:', e.message); pushEnabled = false; }
+function applyVapid() {
+  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); pushEnabled = true; }
+  catch (e) { console.error('[경고] VAPID 설정이 올바르지 않아 푸시 알림을 끕니다:', e.message); pushEnabled = false; }
+}
+applyVapid();
 const MAX_PUSH_SUBS = 5;
 
 app.get('/api/push-key', (req, res) => {
@@ -217,7 +220,7 @@ function cleanSubscription(v) {
 
 // ===== 학생 계정 (반/번호 + 학생이 정한 PIN 4자리) =====
 // 학교 코드 없이 신원을 지키기 위한 장치: 먼저 등록한 사람이 PIN 을 정하고, 이후 새 기기에서는 PIN 으로 로그인한다.
-// 지금은 메모리에만 저장한다(서버가 재시작되면 학생들은 PIN 을 다시 정한다). 저장소만 바꾸면 DB 로 옮길 수 있다.
+// DATABASE_URL 이 있으면 재시작해도 남고, 없으면 메모리에만 있다. PIN 은 해시만 갖고 있다.
 const MAX_PIN_FAILS = 5;
 const PIN_LOCK_MS = 10 * 60 * 1000;
 const MAX_DEVICES = 5;
@@ -447,11 +450,15 @@ function reserveSeatsTemporarily(res, chosenSeats) {
 // 좌석을 잡고 + 그 예약만의 타이머를 시작 (일반 차례, 우선 확보 둘 다 사용)
 function grantSeatsAndStartTimer(res, chosenSeats) {
   reserveSeatsTemporarily(res, chosenSeats);
-  res.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+  armTurnTimer(res, TURN_TIMEOUT_MS);
+}
+
+function armTurnTimer(res, ms) {
+  res.turnDeadline = Date.now() + ms;
   if (turnTimers[res.id]) clearTimeout(turnTimers[res.id]);
   turnTimers[res.id] = setTimeout(() => {
     try { handleTurnTimeout(res.id); } catch (e) { console.error('[turn timeout]', e); }
-  }, TURN_TIMEOUT_MS);
+  }, ms);
 }
 
 function finalizeAssignment(res) {
@@ -462,8 +469,8 @@ function finalizeAssignment(res) {
   startReleaseTimer(res);
 }
 
-function startReleaseTimer(res) {
-  res.releaseAt = Date.now() + AUTO_RELEASE_MS;
+function startReleaseTimer(res, ms = AUTO_RELEASE_MS) {
+  res.releaseAt = Date.now() + ms;
   releaseTimers[res.id] = setTimeout(() => {
     try {
       const current = reservations.find(r => r.id === res.id);
@@ -471,7 +478,7 @@ function startReleaseTimer(res) {
       releaseReservation(current);
       broadcastState();
     } catch (e) { console.error('[auto release]', e); }
-  }, AUTO_RELEASE_MS);
+  }, ms);
 }
 
 // 퇴식 처리 (직접 누르기, 자동 퇴식 공통)
@@ -1063,5 +1070,61 @@ io.on('connection', (socket) => {
   });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`서버 실행중: 포트 ${PORT}`));
+// ===== 저장과 복구 =====
+function savedState() {
+  return {
+    day: currentDay,
+    vapid: { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
+    accounts: [...accounts].map(([key, a]) => [key, { ...a, salt: a.salt.toString('base64'), pinHash: a.pinHash.toString('base64') }]),
+    reservations, pendingGroups, seats, currentTurnIndex, adminStarted, reservationsOpen,
+  };
+}
+
+// 서버가 꺼져 있는 동안 시간이 다 된 사람에게도 잠깐의 여유를 준다
+const RESTORE_GRACE_MS = 60 * 1000;
+function restoreState(data) {
+  if (!process.env.VAPID_PUBLIC_KEY && data.vapid) {
+    ({ publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY } = data.vapid);
+    applyVapid();
+  }
+  for (const [key, a] of data.accounts) {
+    accounts.set(key, { ...a, salt: Buffer.from(a.salt, 'base64'), pinHash: Buffer.from(a.pinHash, 'base64') });
+  }
+  if (data.day !== currentDay) return; // 날짜가 바뀌었으면 예약은 버린다
+  ({ reservations, pendingGroups, currentTurnIndex, adminStarted, reservationsOpen } = data);
+  for (const saved of data.seats) {
+    const seat = seats.find((s) => s.id === saved.id);
+    if (seat) Object.assign(seat, saved);
+  }
+  const left = (at) => Math.max(at - Date.now(), RESTORE_GRACE_MS);
+  for (const r of reservations) {
+    if (r.status === 'waiting' && r.pendingSeatIds.length && r.turnDeadline) {
+      const notified = r.pushedTurnFor === r.turnDeadline;
+      armTurnTimer(r, left(r.turnDeadline));
+      if (notified) r.pushedTurnFor = r.turnDeadline; // 같은 차례를 새로 알리지 않는다
+    }
+    if (r.status === 'assigned' && r.releaseAt) startReleaseTimer(r, left(r.releaseAt));
+  }
+}
+
+async function start() {
+  if (store.enabled) {
+    // DB 를 못 읽으면 저장도 하지 않는다. 빈 상태로 덮어써서 기존 내용이 지워지면 안 된다
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      try {
+        const data = await store.load();
+        if (data) restoreState(data);
+        store.autoSave(savedState, 2000);
+        console.log(`[안내] DB 연결됨 (계정 ${accounts.size}개, 예약 ${reservations.length}건 불러옴)`);
+        break;
+      } catch (e) {
+        console.error(`[db 연결 실패 ${attempt}/5]`, e.message);
+        if (attempt === 5) console.error('[경고] DB 없이 시작합니다. 재시작하면 내용이 사라집니다.');
+        else await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+  }
+  const PORT = process.env.PORT || 3000;
+  server.listen(PORT, () => console.log(`서버 실행중: 포트 ${PORT}`));
+}
+start();
