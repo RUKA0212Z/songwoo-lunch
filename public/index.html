@@ -713,8 +713,11 @@
     connectAdmin(pw);
   }
 
-  function login(isAdmin){
+  // PIN 창은 로그인 버튼을 누른 뒤에만 띄운다 (앱을 열 때 자동 로그인하는 중에는 띄우지 않는다)
+  let pinAllowed = false;
+  function login(isAdmin, auto){
     if(!isStandalone()){ showIntro(); return; } // 예약은 설치한 앱에서만
+    pinAllowed = !auto;
     const name = document.getElementById('loginName').value.trim();
     const className = classSel.value;
     const number = numSel.value;
@@ -805,6 +808,8 @@
         closeModal('modalPin');
         enterApp();
         setupPush();
+      } else if((r.locked || r.needSetup || r.needPin) && !pinAllowed && !entered){
+        // 자동 로그인 실패: 반/번호/이름 화면에 그대로 둔다
       } else if(r.locked){
         showPinModal(pinMode, `PIN을 너무 많이 틀렸어요. ${Math.ceil(r.retryAfterSec / 60)}분 후에 다시 시도해주세요`);
       } else if(r.needSetup){
@@ -1607,7 +1612,7 @@
         document.getElementById('loginName').value = saved.name;
         classSel.value = saved.className;
         numSel.value = saved.number;
-        login(false);
+        login(false, true); // 이 기기 인증이 살아 있으면 바로 입장, 아니면 화면에 정보만 채운다
       }
     }catch(e){ console.error(e); }
   })();
