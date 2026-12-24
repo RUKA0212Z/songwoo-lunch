@@ -565,6 +565,40 @@ function tryAssignTurn() {
   }
 }
 
+// 차례를 놓친 팀: 첫 번째는 세 팀 뒤로, 두 번째는 맨 뒤로. 세 번째는 만료(안 온 팀이 끝없이 돌지 않게)
+const MISS_PUSHBACK = 3;
+const MAX_MISSES = 3;
+function pushBackInQueue(res) {
+  const idx = reservations.indexOf(res);
+  const wasCurrent = currentTurnIndex === idx;
+  reservations.splice(idx, 1);
+  if (currentTurnIndex > idx) currentTurnIndex -= 1;
+  else if (wasCurrent) currentTurnIndex = idx - 1;
+  Object.assign(res, {
+    pendingSeatIds: [], heldSeatIds: [], confirmedSeatIds: [], seatConfirmedBy: {}, turnDeadline: null,
+    priorityLocked: false, skipCount: 0, pushedSelect: false, pushedQueue: undefined, appleStage: undefined,
+  });
+  let at = reservations.length;
+  if (res.missCount === 1 && currentTurnIndex !== -2) {
+    let passed = 0;
+    for (let i = currentTurnIndex + 1; i < reservations.length; i++) {
+      const other = reservations[i];
+      if (other.status !== 'waiting' || other.priorityLocked) continue;
+      if (++passed === MISS_PUSHBACK) { at = i + 1; break; }
+    }
+  }
+  reservations.splice(at, 0, res);
+  const payload = { title: '순번이 뒤로 밀렸어요', body: `시간 안에 인증하지 못했어요. 내 순번 ${at + 1}번`, tag: 'missed', urgent: false };
+  for (const m of res.members) sendPush(m, payload);
+  if (wasCurrent) {
+    advanceToNextEligible();
+    tryAssignTurn();
+  } else if (currentTurnIndex === -2) {
+    currentTurnIndex = at;
+    tryAssignTurn();
+  }
+}
+
 function handleTurnTimeout(resId) {
   const res = reservations.find(r => r.id === resId);
   if (!res || res.status !== 'waiting') return;
@@ -574,6 +608,17 @@ function handleTurnTimeout(resId) {
   for (const seatId of unconfirmed) {
     const seat = seats.find(s => s.id === seatId);
     if (seat) { seat.status = 'empty'; seat.occupiedBy = null; }
+  }
+
+  // 아무도 인증하지 않았으면 순번을 뒤로 미룬다. 일부라도 인증했으면 인증한 사람만 앉힌다
+  if (!res.confirmedSeatIds.length) {
+    res.missCount = (res.missCount || 0) + 1;
+    if (res.missCount < MAX_MISSES) {
+      pushBackInQueue(res);
+      checkPriorityLocked();
+      broadcastState();
+      return;
+    }
   }
 
   res.seatIds = [...res.confirmedSeatIds];
@@ -611,6 +656,7 @@ function stateSnapshot() {
       turnDeadline: r.turnDeadline,
       releaseAt: r.releaseAt,
       heldSeatIds: r.heldSeatIds,
+      missCount: r.missCount || 0,
       canSelect: canSelectSeat(r),
     })),
     pendingGroups,
