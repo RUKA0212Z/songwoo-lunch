@@ -126,6 +126,7 @@
   }
   #mealPopup, #notifPopup{display:none; position:absolute; inset:0; z-index:130; background:rgba(59,34,38,.55); align-items:center; justify-content:center; padding:24px;}
   #mealPopup.active, #notifPopup.active{display:flex;}
+  #notifPopup{z-index:160;} /* 사용 방법 창(150) 위에 뜬다 */
   .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden; animation:mealIn .2s cubic-bezier(.23,1,.32,1);}
   @keyframes mealIn{from{opacity:0; transform:scale(.95);}}
   @media (prefers-reduced-motion:reduce){ .meal-box{animation:none;} }
@@ -792,7 +793,7 @@
     });
 
     adminSocket.on('admin:qrResult', ({ cards, error }) => error ? showToast(error) : printQr(cards));
-    adminSocket.on('admin:loginResult', ({ success, token, locked, retryAfterSec, resumed }) => {
+    adminSocket.on('admin:loginResult', ({ success, token, resumed }) => {
       if(success){
         sessionStorage.setItem('lunchAdminToken', token);
         if(ready) return; // 재연결 복구 성공: UI는 이미 준비됨
@@ -815,9 +816,7 @@
         adminSocket.disconnect();
         if(ready){ location.reload(); return; } // 토큰 만료: 다시 로그인
         if(resumed) return; // 자동 복구 실패: 조용히 로그인 화면 유지
-        showToast(locked
-          ? `시도 횟수 초과: ${Math.ceil(retryAfterSec / 60)}분 후 다시 시도하세요`
-          : '비밀번호가 틀렸어요');
+        showToast('비밀번호가 틀렸어요');
       }
     });
   }
@@ -889,7 +888,7 @@
   const GUIDE = [
     { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'예약이 열리면 홈 화면에서 예약해요.<br>혼자면 <b>개인&nbsp;예약</b>, 친구들과 먹으면 <b>모둠&nbsp;예약</b>을 눌러요.<br>모둠은 코드로 최대 6명까지 모일 수 있고, 예약과 자리 고르기는 모둠장만 해요.' },
     { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 세 번째 팀의 차례가 되면 자리를 고를 수 있어요.<br>한 번 고르면 바꿀 수 없고, 고르지 않으면 빈자리에 자동으로 배정돼요.<br>모둠은 모둠장이 고른 번호부터 이어서 배정돼요.<br>예) 4명이 A7을 고르면 A7, A8, A9, A10' },
-    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>지금 몇 번째 팀인지, 언제 자리를 고를 수 있는지, 언제 내 차례인지 알려드려요.' },
+    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>지금 몇 번째 팀인지, 언제 자리를 고를 수 있는지, 언제 내 차례인지 알려드려요.', push:true },
     { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'QR 인증', desc:'내 차례가 되면 인증 화면과 카메라가 켜져요.<br><em>5분 안에</em> 급식을 받고 내 자리의 QR을 찍어주세요.<br>시간 안에 인증하지 못하면 순번이 세 팀 뒤로 밀려요.<br>두 번째 놓치면 예약이 취소돼요.<br>모둠원도 각자 인증해야 해요.' },
     { art:'<div class="g-one"><button class="btn btn-primary art-hit-btn" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'취식 완료', desc:'<em>다 먹으면 꼭 취식 완료를 눌러주세요!</em><br>그래야 다음 친구가 바로 앉을 수 있어요.<br>누르지 않아도 인증하고 10분이 지나면 자동으로 퇴식 처리돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
   ];
@@ -900,12 +899,22 @@
     document.getElementById('guide').classList.add('active');
   }
   function closeGuide(){ document.getElementById('guide').classList.remove('active'); }
+  function guidePushButton(){
+    if(!pushKey || !pushSupported()) return '';
+    const on = Notification.permission === 'granted';
+    return `<button class="btn btn-primary" style="margin-top:12px;" onclick="enableFromGuide()" ${on ? 'disabled' : ''}>${on ? '알림이 켜져 있어요' : '알림 켜기'}</button>`;
+  }
+  async function enableFromGuide(){
+    if(Notification.permission === 'denied') return showToast('폰 설정에서 알림을 허용해주세요');
+    await enablePush();
+    showGuide(guideStep);
+  }
   function showGuide(step){
     guideStep = Math.min(Math.max(step, 0), GUIDE.length - 1);
     const cur = GUIDE[guideStep];
     const last = guideStep === GUIDE.length - 1;
     document.getElementById('guideBody').innerHTML = `<div class="tut-art">${cur.art}</div>
-      <div class="tut-title">${cur.title}</div><div class="tut-desc guide-desc">${cur.desc}</div>`;
+      <div class="tut-title">${cur.title}</div><div class="tut-desc guide-desc">${cur.desc}</div>${cur.push ? guidePushButton() : ''}`;
     document.getElementById('guideDots').innerHTML = GUIDE.map((_, i) => `<i class="${i === guideStep ? 'on' : ''}"></i>`).join('');
     document.getElementById('guidePrev').disabled = guideStep === 0;
     const next = document.getElementById('guideNext');
@@ -1047,24 +1056,41 @@
     setTimeout(() => location.reload(), 150);
   }
 
-  function reserveSolo(){
+  // 알림을 켜야 예약할 수 있다. 알림을 지원하지 않는 기기는 그냥 통과시킨다 (버튼을 누른 직후에 불러야 허용 창이 뜬다)
+  async function requirePush(){
+    if(!pushKey || !pushSupported()) return true;
+    let perm = Notification.permission;
+    if(perm === 'default'){
+      try{ perm = await Notification.requestPermission(); }catch(e){}
+      if(perm === 'granted') await ensurePushSubscribed(false);
+      updatePushCard();
+    }
+    if(perm === 'granted') return true;
+    showToast(perm === 'denied' ? '폰 설정에서 알림을 허용해야 예약할 수 있어요' : '알림을 켜야 예약할 수 있어요');
+    return false;
+  }
+  async function reserveSolo(){
+    if(!await requirePush()) return closeModal('modalSolo');
     socket.emit('reserve:solo', { className: me.className, number: me.number, name: me.name });
     closeModal('modalSolo');
   }
-  function createGroup(){
+  async function createGroup(){
+    if(!await requirePush()) return;
     socket.emit('group:create', { className: me.className, number: me.number, name: me.name });
   }
-  function joinGroup(){
+  async function joinGroup(){
     const code = document.getElementById('groupCodeInput').value.trim().toUpperCase();
     if(!code){ showToast('코드를 입력하세요'); return; }
+    if(!await requirePush()) return;
     socket.emit('group:join', { className: me.className, number: me.number, name: me.name, code });
     closeModal('modalGroup');
   }
-  function submitGroup(){
+  async function submitGroup(){
     const myPendingGroup = (state.pendingGroups || []).find(
       g => g.members.some(m => m.className === me.className && m.number === me.number)
     );
     if(!myPendingGroup){ showToast('먼저 모둠을 생성하거나 참여하세요'); return; }
+    if(!await requirePush()) return;
     const members = myPendingGroup.members;
     if(!confirm(`${members.length}명으로 확정합니다.\n${members.map(m => m.name).join(', ')}\n확정한 뒤에는 인원을 바꿀 수 없어요.`)) return;
     socket.emit('group:submit', { code: myPendingGroup.code, className: me.className, number: me.number });
