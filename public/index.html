@@ -246,6 +246,11 @@
   .group-rules{list-style:none; margin:14px 0 16px; padding:4px 16px; background:var(--bg); border-radius:14px;}
   .group-rules li{padding:10px 0; font-size:14px; font-weight:600; color:var(--ink); border-bottom:1px solid var(--line);}
   .group-rules li:last-child{border-bottom:none;}
+  .join-slot{display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows .28s cubic-bezier(.23,1,.32,1), opacity .2s, visibility 0s .28s;}
+  .join-slot.open{grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows .28s cubic-bezier(.23,1,.32,1), opacity .25s .05s, visibility 0s;}
+  .join-slot > div{min-height:0; overflow:hidden;}
+  .join-slot input{margin-bottom:10px;}
+  @media (prefers-reduced-motion:reduce){ .join-slot, .join-slot.open{transition:none;} }
   .modal h3{font-size:17px; margin-bottom:16px; font-weight:800; color:var(--ink);}
   #scanVideo{position:absolute; left:9px; top:9px; width:190px; height:190px; object-fit:cover; border-radius:12px; background:#241a1c;}
   #scanCanvas{display:none;}
@@ -550,13 +555,10 @@
         <li>붙어 있는 자리로 배정</li>
         <li>예약은 모둠장만 가능</li>
       </ul>
-      <div id="groupCreateBox">
-        <button class="btn btn-primary" onclick="createGroup()">코드 발급받기</button>
+      <div class="join-slot" id="joinSlot">
+        <div><input type="text" id="groupCodeInput" placeholder="모둠장에게 받은 코드"></div>
       </div>
-      <div id="groupJoinBox" style="display:none;">
-        <input type="text" id="groupCodeInput" placeholder="모둠장에게 받은 코드">
-        <button class="btn btn-primary" style="margin-top:10px;" onclick="joinGroup()">참여하기</button>
-      </div>
+      <button class="btn btn-primary" id="groupActionBtn" onclick="groupTab === 'join' ? joinGroup() : createGroup()">코드 발급받기</button>
     </div>
   </div>
 
@@ -891,11 +893,14 @@
   }
   function openModal(id){ document.getElementById(id).classList.add('active'); }
   function closeModal(id){ document.getElementById(id).classList.remove('active'); }
+  let groupTab = 'create';
   function switchGroupTab(type){
-    document.getElementById('groupCreateBox').style.display = type==='create' ? 'block':'none';
-    document.getElementById('groupJoinBox').style.display = type==='join' ? 'block':'none';
-    document.getElementById('tabCreate').className = type==='create' ? 'on' : '';
-    document.getElementById('tabJoin').className = type==='join' ? 'on' : '';
+    groupTab = type;
+    // 입력칸은 접었다 펴고, 버튼은 하나를 두고 글씨만 바꾼다
+    document.getElementById('joinSlot').classList.toggle('open', type === 'join');
+    document.getElementById('groupActionBtn').textContent = type === 'join' ? '참여하기' : '코드 발급받기';
+    document.getElementById('tabCreate').className = type === 'create' ? 'on' : '';
+    document.getElementById('tabJoin').className = type === 'join' ? 'on' : '';
   }
 
   let toastTimer;
