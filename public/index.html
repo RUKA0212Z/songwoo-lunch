@@ -76,6 +76,21 @@
   .login-tabs .btn{margin-top:0;}
   #loginError{color:var(--danger); font-size:12.5px; margin-top:8px; display:none;}
 
+  /* ---------- 처음 한 번 보는 소개 화면 ---------- */
+  #intro{display:none; position:absolute; inset:0; z-index:110; background:var(--bg); flex-direction:column; overflow-y:auto;}
+  #intro.active{display:flex;}
+  #intro > *{flex-shrink:0;}
+  #intro .topbar{padding:calc(env(safe-area-inset-top,0px) + 40px) 24px 52px;}
+  #intro .topbar .greet{color:#fff;}
+  #intro .topbar h1{font-size:28px; margin-top:6px;}
+  .intro-card{position:relative; margin:-22px 20px 0; padding:6px 22px; background:var(--card); border-radius:var(--radius-lg); box-shadow:0 10px 26px rgba(230,68,79,.14);}
+  .intro-step{display:flex; align-items:flex-start; gap:14px; padding:18px 0; border-bottom:1px solid var(--line);}
+  .intro-step:last-child{border-bottom:none;}
+  .intro-step i{width:28px; height:28px; border-radius:50%; background:var(--primary); color:#fff; font-style:normal; font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+  .intro-step b{display:block; font-size:15px; line-height:28px; color:var(--ink);}
+  .intro-step span{font-size:13px; line-height:1.5; color:#8a6a65; word-break:keep-all;}
+  .intro-actions{margin-top:auto; padding:20px 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
+
   .topbar{
     flex-shrink:0;
     padding:calc(env(safe-area-inset-top,0px) + 12px) 22px 18px;
@@ -249,10 +264,26 @@
 <body>
 <div id="app">
 
+  <div id="intro">
+    <div class="topbar">
+      <div class="greet">송우고 급식 예약</div>
+      <h1>줄 서지 말고<br>폰으로 순번 받기</h1>
+    </div>
+    <div class="intro-card">
+      <div class="intro-step"><i>1</i><div><b>순번 예약</b><span>교실에서 버튼 한 번이면 돼요</span></div></div>
+      <div class="intro-step"><i>2</i><div><b>차례가 되면 자리 배정</b><span>알림으로 몇 번 자리인지 알려드려요</span></div></div>
+      <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>5분 안에 자리의 QR을 찍어요</span></div></div>
+    </div>
+    <div class="intro-actions">
+      <button class="btn btn-primary" onclick="closeIntro()">로그인</button>
+      <button class="btn btn-ghost" id="introTutorialBtn" onclick="openTutorial()">앱처럼 설치하는 방법</button>
+    </div>
+  </div>
+
   <div id="loginScreen">
     <div class="login-card">
       <h2 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">급식줄 예약</h2>
-      <div class="desc">반/번호/이름을 입력하고 입장하세요</div>
+      <div class="desc">이름 · 반 · 번호</div>
       <input type="text" id="loginName" placeholder="이름" maxlength="20" autocomplete="off">
       <div class="login-row">
         <select id="loginClass"></select>
@@ -260,9 +291,9 @@
       </div>
       <div id="loginError">반/번호/이름을 모두 입력해주세요</div>
       <div class="login-tabs">
-        <button class="btn btn-primary" onclick="login(false)">학생으로 입장</button>
+        <button class="btn btn-primary" onclick="login(false)">입장</button>
       </div>
-      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">앱처럼 설치하는 방법</button>
+      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">앱 설치 방법</button>
       <div id="adminSecretBox" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--line);">
         <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
         <button class="btn btn-outline" style="margin-top:10px;" onclick="tryAdminLogin()">관리자 인증</button>
@@ -1325,7 +1356,7 @@
   const isInAppBrowser = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\//i.test(ua);
 
   const APP_STEPS = [
-    { title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>학생으로 입장</b>해요. PIN 4자리도 입력해요.' },
+    { title:'설치한 앱을 열어요', desc:'홈 화면의 <b>급식예약</b> 아이콘을 누르고, 이름·반·번호를 골라 <b>입장</b>해요. PIN 4자리도 입력해요.' },
     { title:'알림을 켜요', desc:'홈 화면의 <b>알림 켜기</b>를 누르고 <b>허용</b>을 눌러요. 칸이 사라지면 끝이에요!' },
   ];
   const TUTORIAL = {
@@ -1399,6 +1430,18 @@
     const show = !isStandalone();
     document.getElementById('installCard').style.display = show ? 'block' : 'none';
     document.getElementById('loginTutorialBtn').style.display = show ? 'flex' : 'none';
+    document.getElementById('introTutorialBtn').style.display = show ? 'flex' : 'none';
+  }
+  // 소개 화면은 이 기기에서 처음 한 번만 (이미 로그인한 적이 있으면 건너뜀)
+  function showIntroIfFirst(){
+    try{
+      if(localStorage.getItem('lunchIntroSeen') || localStorage.getItem('lunchUser') || sessionStorage.getItem('lunchAdminToken')) return;
+    }catch(e){ return; }
+    document.getElementById('intro').classList.add('active');
+  }
+  function closeIntro(){
+    try{ localStorage.setItem('lunchIntroSeen', '1'); }catch(e){}
+    document.getElementById('intro').classList.remove('active');
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
@@ -1423,6 +1466,7 @@
     });
   }
   showInstallCard();
+  showIntroIfFirst();
 
   (function autoLogin(){
     try{
