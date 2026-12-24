@@ -168,6 +168,20 @@
   .hero-num{font-size:44px; font-weight:800; color:var(--ink); line-height:1;}
   .hero-unit{font-size:14px; color:var(--sub); font-weight:600; padding-bottom:6px;}
   .hero-sub{font-size:13px; color:var(--sub);}
+  .group-code{display:flex; align-items:flex-end; gap:10px; border:none; background:none; padding:0; cursor:pointer;}
+  .group-code b{font-size:44px; font-weight:800; line-height:1; letter-spacing:3px; color:var(--ink);}
+  .group-code span{display:flex; align-items:center; gap:4px; font-size:12px; font-weight:700; padding-bottom:5px; color:var(--primary);}
+  .group-members{position:relative; margin:14px 0;}
+  .group-leader{display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; border:none; border-radius:12px; background:var(--bg); padding:0 14px; cursor:pointer; font-size:14px; color:var(--ink);}
+  .group-leader em{font-style:normal; font-weight:600; color:var(--sub);}
+  .group-count{display:flex; align-items:center; gap:6px; font-weight:700; color:var(--primary);}
+  .group-count svg{transition:transform .18s ease;}
+  .group-members.open .group-count svg{transform:rotate(180deg);}
+  .group-list{display:none; position:absolute; left:0; right:0; top:calc(100% + 8px); z-index:5; background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 28px rgba(59,34,38,.18); padding:4px 16px;}
+  .group-members.open .group-list{display:block;}
+  .group-list div{display:flex; justify-content:space-between; padding:11px 0; border-bottom:1px solid var(--line); font-size:14px; font-weight:700; color:var(--ink);}
+  .group-list div:last-child{border-bottom:none;}
+  .group-list span{font-size:12px; color:var(--primary);}
   .chip{display:inline-flex; align-items:center; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:700;}
   .chip-orange{background:var(--orange-soft); color:var(--orange-deep);}
   .chip-danger{background:var(--danger-soft); color:var(--danger);}
@@ -514,7 +528,7 @@
           </div>
         </div>
         <div id="groupHasInfoBox" style="display:none;">
-          <div class="hero-sub" id="groupInfoText" style="margin-bottom:10px;"></div>
+          <div id="groupInfoText"></div>
           <span class="chip chip-danger" id="groupSkipChip" style="display:none;">스킵 1회 · 우선 확보 대기중</span>
           <button class="btn btn-outline" id="groupLeaveBtn" style="display:none; margin-top:10px;" onclick="leaveGroup()">모둠 탈퇴</button>
         </div>
@@ -1435,6 +1449,41 @@
       .then(reg => reg && reg.getNotifications({ tag: 'queue' }))
       .then(list => list && list.forEach(n => n.close())).catch(() => {});
   }
+  // 모둠 코드(누르면 복사)와 모둠장, 인원. 전체 명단은 ▼ 를 눌러 본다
+  let groupMembersOpen = false;
+  function renderGroupInfo(code, members, status){
+    const box = document.getElementById('groupInfoText');
+    box.innerHTML = `
+      <button type="button" class="group-code" data-code="${esc(code)}" onclick="copyGroupCode(this.dataset.code)" aria-label="모둠 코드 ${esc(code)} 복사">
+        <b>${esc(code)}</b><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h11v11H9zM5 15V4h11"/></svg>복사</span></button>
+      <div class="group-members${groupMembersOpen ? ' open' : ''}">
+        <button type="button" class="group-leader" onclick="toggleGroupMembers(event)" aria-expanded="${groupMembersOpen}">
+          <span><em>모둠장</em> <b>${esc(members[0].name)}</b></span>
+          <span class="group-count">${members.length}명 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h14l-7 9z"/></svg></span></button>
+        <div class="group-list">${members.map((m, i) => `<div>${esc(m.name)}${i === 0 ? '<span>모둠장</span>' : ''}</div>`).join('')}</div>
+      </div>
+      ${status ? `<div class="hero-sub" style="margin-bottom:12px;">${esc(status)}</div>` : ''}`;
+  }
+  function toggleGroupMembers(event){
+    event.stopPropagation();
+    groupMembersOpen = !groupMembersOpen;
+    const el = document.querySelector('.group-members');
+    el.classList.toggle('open', groupMembersOpen);
+    el.querySelector('.group-leader').setAttribute('aria-expanded', groupMembersOpen);
+    if(groupMembersOpen) el.querySelector('.group-list').scrollIntoView({ block:'nearest', behavior:'smooth' });
+  }
+  // 명단 밖을 누르면 닫는다
+  document.addEventListener('click', (e) => {
+    if(!groupMembersOpen || e.target.closest('.group-list')) return;
+    groupMembersOpen = false;
+    const el = document.querySelector('.group-members');
+    if(el) el.classList.remove('open');
+  });
+  function copyGroupCode(code){
+    const fail = () => showToast('복사하지 못했어요');
+    if(!navigator.clipboard) return fail();
+    navigator.clipboard.writeText(code).then(() => showToast('코드를 복사했어요'), fail);
+  }
   function render(){
     if(!state) return;
     const mine = findMine();
@@ -1536,16 +1585,14 @@
         hasInfoBox.style.display = 'block';
         const confirmedCount = (mine.confirmedSeatIds || []).length;
         const inProgress = hasPendingSeats(mine);
-        document.getElementById('groupInfoText').innerHTML =
-          `코드 <b>${esc(mine.groupCode)}</b> · ${esc(mine.members.map(m=>m.name).join(', '))} (${mine.members.length}명, 예약 확정)` +
-          (inProgress ? `<br>착석 인증 ${confirmedCount}/${mine.size}명 완료` : '');
+        renderGroupInfo(mine.groupCode, mine.members,
+          inProgress ? `착석 인증 ${confirmedCount}/${mine.size}명 완료` : '예약 확정');
         document.getElementById('groupSkipChip').style.display = mine.priorityLocked ? 'inline-flex' : 'none';
         document.getElementById('groupLeaveBtn').style.display = 'none';
       } else if(myPendingGroup){
         noGroupBox.style.display = 'none';
         hasInfoBox.style.display = 'block';
-        document.getElementById('groupInfoText').innerHTML =
-          `코드 <b>${esc(myPendingGroup.code)}</b> · ${esc(myPendingGroup.members.map(m=>m.name).join(', '))} (${myPendingGroup.members.length}명 참여 중)`;
+        renderGroupInfo(myPendingGroup.code, myPendingGroup.members, '');
         document.getElementById('groupSkipChip').style.display = 'none';
         document.getElementById('groupLeaveBtn').style.display = 'block';
       } else {
