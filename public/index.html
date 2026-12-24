@@ -237,7 +237,7 @@
     display:flex; padding:9px 6px calc(env(safe-area-inset-bottom,0px) + 9px);
     position:relative; z-index:20;
   }
-  .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:11px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .3s ease;}
+  .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:11px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .18s ease;}
   .nav-item.active{color:var(--primary);}
   /* 선택한 메뉴로 따라가는 연한 원. 위치와 늘어남(transform)만 움직여 끊기지 않는다 */
   #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform;}
@@ -1062,7 +1062,7 @@
       const r = from.r + (x + D - from.r) * (right ? lead(t) : trail(t));
       frames.push({ transform: at(l, Math.max(r, l + D * 0.8)) });
     }
-    navDotAnim = dot.animate(frames, { duration: 440, easing: 'linear' });
+    navDotAnim = dot.animate(frames, { duration: 260, easing: 'linear' });
   }
   // 메뉴가 처음 보이거나 화면 크기가 바뀌면 움직임 없이 제자리에 둔다
   new ResizeObserver(() => moveNavDot(false)).observe(document.querySelector('.navbar'));
