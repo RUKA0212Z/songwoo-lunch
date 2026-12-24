@@ -1064,6 +1064,20 @@ io.on('connection', (socket) => {
     socket.emit('admin:qrResult', { cards });
   });
 
+  // 저장된 것까지 전부 삭제: 계정(PIN, 알림 구독), 예약, 모둠, 좌석
+  safeOn('admin:wipe', () => {
+    if (!socket.data.isAdmin) return;
+    accounts.clear();
+    for (const [, other] of io.sockets.sockets) {
+      if (other.data.identity) {
+        other.data.identity = null;
+        other.emit('auth:revoked');
+      }
+    }
+    resetDay();
+    socket.emit('admin:wiped');
+  });
+
   safeOn('admin:reset', () => {
     if (!socket.data.isAdmin) return;
     resetDay();
