@@ -131,22 +131,32 @@
   .menu-item:last-child{border-bottom:none;}
 
   /* ---------- 착석 인증 ---------- */
-  #turnAlert{display:none; position:absolute; inset:0; z-index:50; background:var(--bg); flex-direction:column; overflow-y:auto;}
+  #turnAlert{display:none; position:absolute; inset:0; z-index:50; background:#eef5f5; flex-direction:column; overflow-y:auto;
+    padding:calc(env(safe-area-inset-top,0px) + 24px) 18px calc(env(safe-area-inset-bottom,0px) + 14px); word-break:keep-all;}
   #turnAlert.active{display:flex;}
   #turnAlert > *{flex-shrink:0;}
-  #turnAlert .topbar{padding-bottom:30px;}
-  .turn-card{margin:-14px 20px 0; position:relative; background:var(--card); border-radius:var(--radius-lg); padding:20px 22px;
-    box-shadow:0 10px 26px rgba(230,68,79,.14);}
-  .turn-label{font-size:13px; font-weight:600; color:#8a6a65;}
-  .turn-seats{display:flex; flex-wrap:wrap; column-gap:16px; margin:2px 0 14px; font-variant-numeric:tabular-nums;}
-  .turn-seats span{font-size:44px; font-weight:800; line-height:1.15; color:var(--ink);}
-  .turn-seats span.done{color:#127781;}
-  .turn-seats small{font-size:13px; margin-left:4px;}
-  .turn-time{display:flex; justify-content:space-between; align-items:baseline; border-top:1px solid var(--line); padding-top:12px;}
-  #turnCountdown{font-size:22px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums;}
-  #turnAlert .cam-box{flex:1 0 220px; position:relative; margin:14px 20px 0; border-radius:var(--radius-lg); overflow:hidden; background:#241a1c;}
-  #scanStatus{font-size:14px; font-weight:600; color:var(--ink); text-align:center; padding:14px 20px 12px; word-break:keep-all;}
-  .turn-actions{padding:0 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
+  .turn-head{display:flex; justify-content:space-between; align-items:center; padding:0 4px; margin-bottom:14px;}
+  .turn-head h2{font-size:20px; font-weight:800; color:var(--ink);}
+  .turn-head span{font-size:13px; font-weight:700; color:#4f6265;}
+  .turn-card{background:#fff; border-radius:16px; padding:18px 20px; box-shadow:0 8px 24px rgba(29,74,80,.08);}
+  .turn-row{display:flex; justify-content:space-between; align-items:center; gap:12px; font-variant-numeric:tabular-nums;}
+  .turn-label{font-size:12px; font-weight:700; color:#6d5a5d; margin-bottom:2px;}
+  .turn-seats{display:flex; flex-wrap:wrap; column-gap:12px;}
+  .turn-seats span{font-size:52px; font-weight:800; line-height:1.1; letter-spacing:-1px; color:#127781;}
+  .turn-seats span.done{color:#6d5a5d;}
+  .turn-seats small{font-size:13px; letter-spacing:0; margin-left:3px;}
+  .turn-time{text-align:right; flex-shrink:0;}
+  #turnCountdown{font-size:32px; font-weight:800; color:var(--ink); line-height:1.2; min-width:2.5em;}
+  .turn-bar{height:6px; margin-top:14px; border-radius:3px; background:#e1ecec; overflow:hidden;}
+  #turnBar{height:100%; width:100%; background:var(--primary); transform-origin:left;}
+  .cam-box{position:relative; width:208px; height:208px; margin:26px auto 0;}
+  .cam-box i{position:absolute; width:34px; height:34px; border:4px solid #127781; pointer-events:none;}
+  .cam-box .tl{left:0; top:0; border-right:0; border-bottom:0; border-radius:18px 0 0 0;}
+  .cam-box .tr{right:0; top:0; border-left:0; border-bottom:0; border-radius:0 18px 0 0;}
+  .cam-box .bl{left:0; bottom:0; border-right:0; border-top:0; border-radius:0 0 0 18px;}
+  .cam-box .br{right:0; bottom:0; border-left:0; border-top:0; border-radius:0 0 18px 0;}
+  #scanStatus{font-size:14px; font-weight:600; color:#4f6265; text-align:center; margin:18px 0;}
+  #turnAlert .btn-scan{background:#127781; color:#fff;}
 
   #toast{
     position:absolute; bottom:96px; left:50%; transform:translateX(-50%) translateY(20px);
@@ -177,7 +187,7 @@
   .modal-bg.active{display:flex;}
   .modal{background:#fff; width:100%; border-radius:24px 24px 0 0; padding:26px 22px calc(env(safe-area-inset-bottom,0px) + 30px);}
   .modal h3{font-size:17px; margin-bottom:16px; font-weight:800; color:var(--ink);}
-  #scanVideo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:var(--radius-lg);}
+  #scanVideo{position:absolute; left:9px; top:9px; width:190px; height:190px; object-fit:cover; border-radius:12px; background:#241a1c;}
   #scanCanvas{display:none;}
 
   /* ---------- 좌석지도: 드래그 가능한 전체 맵 ---------- */
@@ -376,22 +386,22 @@
   </div>
 
   <div id="turnAlert">
-    <div class="topbar">
-      <div class="greet">내 차례예요</div>
-      <h1>착석 인증</h1>
-    </div>
+    <div class="turn-head"><h2>착석 인증</h2><span>내 차례예요</span></div>
     <div class="turn-card">
-      <div class="turn-label">내 자리</div>
-      <div class="turn-seats" id="turnSeats"></div>
-      <div class="turn-time"><span class="turn-label">남은 시간</span><span id="turnCountdown">5:00</span></div>
+      <div class="turn-row">
+        <div><div class="turn-label">내 자리</div><div class="turn-seats" id="turnSeats"></div></div>
+        <div class="turn-time"><div class="turn-label">남은 시간</div><div id="turnCountdown">5:00</div></div>
+      </div>
+      <div class="turn-bar"><div id="turnBar"></div></div>
     </div>
-    <div class="cam-box"><video id="scanVideo" autoplay playsinline muted></video></div>
+    <div class="cam-box">
+      <video id="scanVideo" autoplay playsinline muted></video>
+      <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+    </div>
     <canvas id="scanCanvas"></canvas>
     <div id="scanStatus">카메라 준비 중...</div>
-    <div class="turn-actions">
-      <button class="btn btn-outline" onclick="restartScan()">카메라 다시 켜기</button>
-      <button class="btn btn-ghost" onclick="confirmSeatNow()">착석 인증 완료 (임시)</button>
-    </div>
+    <button class="btn btn-scan" onclick="restartScan()">카메라 다시 켜기</button>
+    <button class="btn btn-ghost" onclick="confirmSeatNow()">착석 인증 완료 (임시)</button>
   </div>
 
   <div class="modal-bg" id="modalSolo" onclick="if(event.target===this) closeModal('modalSolo')">
@@ -844,7 +854,7 @@
         statusEl.textContent = '확인 중...';
         confirmSeatNow(seat[1]);
       } else {
-        statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : '자리에 앉아 그 자리의 QR을 비춰주세요';
+        statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : '자리에 붙은 QR을 네모 안에 맞춰주세요';
       }
     }
     scanRAF = requestAnimationFrame(() => scanLoop(gen));
@@ -960,6 +970,7 @@
       const m = Math.floor(remain / 60000);
       const s = Math.floor((remain % 60000) / 1000);
       document.getElementById('turnCountdown').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      document.getElementById('turnBar').style.transform = `scaleX(${Math.min(1, remain / state.turnTimeoutMs)})`;
     }, 500);
   }
 

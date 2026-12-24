@@ -540,6 +540,7 @@ function stateSnapshot() {
     currentTurnIndex,
     adminStarted,
     reservationsOpen,
+    turnTimeoutMs: TURN_TIMEOUT_MS,
     serverNow: Date.now(), // 폰 시계가 틀려도 남은 시간이 맞도록
   };
 }
