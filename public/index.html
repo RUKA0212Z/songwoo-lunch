@@ -733,6 +733,7 @@
   const SOCKET_OPTS = { auth: { gz: typeof DecompressionStream === 'function' } };
   let clockOffset = 0; // 서버 시각 - 폰 시각
   let prevMyStatus = null;
+  let prevMiss = null; // 차례를 놓친 횟수 (늘면 알려준다)
   let prevMyLocked = false;
   let prevIConfirmed = false;
   let prevHadPending = false;
@@ -886,11 +887,11 @@
   // 처음 쓰는 사람을 위한 사용 방법. 처음 입장할 때 한 번 뜨고 마이페이지에서 다시 볼 수 있다
   const GUIDE_QR = '<svg width="52" height="52" viewBox="0 0 7 7" fill="#3b2226" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 0h3v3H0zm1 1v1h1V1zM4 0h3v3H4zm1 1v1h1V1zM0 4h3v3H0zm1 1v1h1V5zM4 4h1v1H4zm2 0h1v1H6zM5 5h1v1H5zM4 6h1v1H4zm2 0h1v1H6zM3 1h1v2H3zM3 4h1v1H3z"/></svg>';
   const GUIDE = [
-    { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'관리자가 예약을 열면 홈 화면에서 예약해요.<br>혼자면 <b>개인&nbsp;예약</b>, 친구들과 먹으면 <b>모둠&nbsp;예약</b>을 눌러요.<br>모둠은 코드로 최대 6명이 모이고, 모둠장이 예약해요.' },
-    { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 3번째 차례가 시작되면 좌석지도에서 자리를 고를 수 있어요.<br>한 번 고르면 바꿀 수 없고, 안 고르면 자동으로 배정돼요.<br>모둠은 모둠장이 시작 자리를 골라요.' },
-    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>자리를 고를 수 있을 때와 내 차례가 됐을 때 알려드려요.' },
-    { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'자리의 QR 찍기', desc:'내 차례가 되면 자리가 정해지고 카메라가 켜져요.<br><em>5분 안에</em> 그 자리의 QR을 찍어주세요.<br>시간이 지나면 자리가 취소되고, 다시 예약하면 맨 뒤 순번이에요.<br>모둠은 각자 찍어야 해요.' },
-    { art:'<div class="g-one"><button class="btn btn-primary art-hit-btn" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'<em>다 먹으면 꼭 취식 완료를 눌러주세요!</em><br>눌러야 다음 친구가 바로 앉을 수 있어요.<br>안 눌러도 10분이 지나면 자동으로 퇴식돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
+    { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'예약이 열리면 홈 화면에서 예약해요.<br>혼자면 <b>개인&nbsp;예약</b>, 친구들과 먹으면 <b>모둠&nbsp;예약</b>을 눌러요.<br>모둠은 코드로 최대 6명까지 모일 수 있고, 예약과 자리 고르기는 모둠장만 해요.' },
+    { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 세 번째 팀의 차례가 되면 자리를 고를 수 있어요.<br>한 번 고르면 바꿀 수 없고, 고르지 않으면 빈자리에 자동으로 배정돼요.<br>모둠은 모둠장이 고른 번호부터 이어서 배정돼요.<br>예) 4명이 A7을 고르면 A7, A8, A9, A10' },
+    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>지금 몇 번째 팀인지, 언제 자리를 고를 수 있는지, 언제 내 차례인지 알려드려요.' },
+    { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'QR 인증', desc:'내 차례가 되면 인증 화면과 카메라가 켜져요.<br><em>5분 안에</em> 급식을 받고 내 자리의 QR을 찍어주세요.<br>시간 안에 인증하지 못하면 순번이 세 팀 뒤로 밀려요.<br>두 번 놓치면 맨 뒤로, 세 번 놓치면 예약이 취소돼요.<br>모둠원도 각자 인증해야 해요.' },
+    { art:'<div class="g-one"><button class="btn btn-primary art-hit-btn" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'취식 완료', desc:'<em>다 먹으면 꼭 취식 완료를 눌러주세요!</em><br>그래야 다음 친구가 바로 앉을 수 있어요.<br>누르지 않아도 인증하고 10분이 지나면 자동으로 퇴식 처리돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
   ];
   let guideStep = 0;
   function openGuide(){
@@ -1523,6 +1524,8 @@
       if(!prevHadPending && hasPendingNow && mine.priorityLocked){
         showToast('자리가 났어요! 5분 안에 착석 인증을 해주세요');
       }
+      if(prevMiss !== null && mine.missCount > prevMiss) showToast('시간 안에 인증하지 못해 순번이 뒤로 밀렸어요');
+      prevMiss = mine.missCount;
       prevHadPending = hasPendingNow;
       prevMyStatus = mine.status;
       prevMyLocked = mine.priorityLocked;
