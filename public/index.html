@@ -373,6 +373,20 @@
   .art-app{display:flex; flex-direction:column; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink);}
   .art-app img{width:88px; height:88px; border-radius:22px; box-shadow:0 6px 16px rgba(0,0,0,.18);}
   @media (max-height:640px){ .tut-art{height:150px;} .tut-art .art-row{padding:8px 12px;} .art-dialog p{display:none;} .art-dialog{padding:6px;} .art-opt{padding:7px 12px;} .tut-title{margin-top:12px; font-size:18px;} }
+  /* 관리자: 좌석 QR 인쇄 (A4 한 장에 12개). 평소에는 안 보인다 */
+  #printArea{display:none;}
+  @media print{
+    @page{size:A4; margin:0;}
+    html, body{height:auto !important; overflow:visible !important; background:#fff !important; margin:0; padding:0; display:block !important;}
+    body > *:not(#printArea){display:none !important;}
+    #printArea{display:block; color:#000;}
+    .qr-page{width:210mm; height:296mm; box-sizing:border-box; padding:8mm 9mm; display:grid; grid-template-columns:repeat(3,64mm); grid-template-rows:repeat(4,70mm); break-after:page; overflow:hidden;}
+    .qr-page:last-child{break-after:auto;}
+    .qr-card{border:0.3mm dashed #999; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+    .qr-card b{font-size:30pt; line-height:1;}
+    .qr-card svg{width:46mm; height:46mm; margin:1mm 0;}
+    .qr-card span{font-size:9pt;}
+  }
 </style>
 </head>
 <body>
@@ -505,6 +519,7 @@
         <button class="btn btn-orange" id="openBtn" onclick="adminOpenReservations()">예약 시작</button>
         <button class="btn btn-primary" id="startBtn" style="margin-top:10px;" onclick="adminStart()">좌석 배정 시작</button>
         <button class="btn btn-outline" style="margin-top:10px;" onclick="adminReset()">전체 초기화</button>
+        <button class="btn btn-outline" style="margin-top:10px;" onclick="adminPrintQr()">좌석 QR 인쇄</button>
         <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
           <div class="hero-sub" style="margin-bottom:6px;">PIN을 잊은 학생 계정 초기화</div>
           <div class="login-row">
@@ -745,6 +760,7 @@
       else adminSocket.emit('admin:login', password);
     });
 
+    adminSocket.on('admin:qrResult', ({ cards, error }) => error ? showToast(error) : printQr(cards));
     adminSocket.on('admin:loginResult', ({ success, token, locked, retryAfterSec, resumed }) => {
       if(success){
         sessionStorage.setItem('lunchAdminToken', token);
@@ -1031,6 +1047,15 @@
   }
   function adminOpenReservations(){ socket.emit('admin:openReservations'); }
   function adminStart(){ socket.emit('admin:start'); }
+  function adminPrintQr(){ socket.emit('admin:qr'); }
+  function printQr(cards){
+    const area = document.getElementById('printArea');
+    const pages = [];
+    for(let i = 0; i < cards.length; i += 12) pages.push(cards.slice(i, i + 12));
+    area.innerHTML = pages.map(page => `<div class="qr-page">${page.map(c =>
+      `<div class="qr-card"><b>${esc(c.id)}</b>${c.svg}<span>송우고 급식 예약 · 앱에서 QR 찍기</span></div>`).join('')}</div>`).join('');
+    window.print();
+  }
   function adminReset(){
     if(!confirm('전체 초기화할까요?\n모든 예약, 모둠, 좌석이 지워져요. (학생 PIN은 남아요)')) return;
     socket.emit('admin:reset');
@@ -1099,11 +1124,11 @@
       const code = jsQR(imageData.data, imageData.width, imageData.height);
 
       // jsQR 은 QR 이 아닌 무늬를 빈 값으로 읽을 때가 있다. 좌석 QR 형식일 때만 인증을 시도한다.
-      const seat = code && /^(?:SEAT-)?([A-O]\d{1,2})$/.exec(code.data.trim().toUpperCase());
+      const seat = code && /^(?:SEAT-)?([A-O]\d{1,2})(?:\.([0-9A-F]{12}))?$/.exec(code.data.trim().toUpperCase());
       if(seat){
         awaitingConfirm = true;
         statusEl.textContent = '확인 중...';
-        confirmSeatNow(seat[1]);
+        confirmSeatNow(seat[1], seat[2]);
       } else {
         statusEl.textContent = code && code.data ? '좌석 QR이 아니에요' : '자리에 붙은 QR을 네모 안에 맞춰주세요';
       }
@@ -1131,7 +1156,8 @@
     else if(document.getElementById('turnAlert').classList.contains('active')){ scanRetried = false; restartScan(); }
   });
 
-  function confirmSeatNow(seatId){
+  // seatId 없이 부르면 임시 인증 버튼
+  function confirmSeatNow(seatId, qrCode){
     const mine = findMine();
     if(!mine){
       showToast('예약 정보를 찾을 수 없어요');
@@ -1145,7 +1171,7 @@
       return;
     }
     socket.emit('confirmSeat', {
-      reservationId: mine.id, seatId: finalSeatId,
+      reservationId: mine.id, seatId: finalSeatId, code: qrCode, temp: !seatId,
       className: me.className, number: me.number, name: me.name
     });
   }
@@ -1737,5 +1763,6 @@
     }catch(e){ console.error(e); }
   })();
 </script>
+<div id="printArea"></div>
 </body>
 </html>
