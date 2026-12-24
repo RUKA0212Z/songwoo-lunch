@@ -39,18 +39,23 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; }
   catch (e) { data = { body: event.data ? event.data.text() : '' }; }
-  event.waitUntil(
+  // 내 차례가 되면 실시간 순번 알림은 치운다
+  const clearQueue = data.tag === 'turn'
+    ? self.registration.getNotifications({ tag: 'queue' }).then((list) => list.forEach((n) => n.close()))
+    : Promise.resolve();
+  event.waitUntil(clearQueue.then(() =>
     self.registration.showNotification(data.title || '급식줄 예약', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: data.tag || 'lunch',
-      renotify: true,
+      renotify: !data.quiet,
+      silent: !!data.quiet,
       requireInteraction: !!data.urgent,
-      vibrate: data.urgent ? [300, 120, 300, 120, 300] : [150],
+      ...(data.quiet ? {} : { vibrate: data.urgent ? [300, 120, 300, 120, 300] : [150] }),
       data: { url: '/' },
     })
-  );
+  ));
 });
 
 self.addEventListener('notificationclick', (event) => {

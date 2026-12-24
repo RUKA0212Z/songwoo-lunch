@@ -246,12 +246,13 @@ function createAccount(user, pin) {
 }
 
 // ===== 푸시 발송 =====
-function sendPush(identity, payload) {
+function sendPush(identity, payload, skip) {
   if (!pushEnabled) return;
   const acc = accounts.get(accountKey(identity));
   if (!acc || !acc.push.length) return;
   const body = JSON.stringify(payload);
   for (const sub of [...acc.push]) {
+    if (skip && skip(sub)) continue;
     webpush.sendNotification(sub, body, { TTL: 120, urgency: 'high' }).catch((err) => {
       if (err && (err.statusCode === 404 || err.statusCode === 410)) {
         acc.push = acc.push.filter(x => x.endpoint !== sub.endpoint);   // 만료된 구독 정리
@@ -267,10 +268,20 @@ function durationText(ms) {
 }
 
 // 상태가 바뀔 때마다 호출: 새로 알려야 할 사람에게만 한 번씩 알림을 보낸다
+// 아이폰은 알림을 조용히 바꿀 수 없어서(올 때마다 울림) 실시간 순번은 보내지 않는다
+const isApplePush = (sub) => sub.endpoint.includes('.push.apple.com');
+
 function dispatchPushes() {
   if (!pushEnabled) return;
-  for (const r of reservations) {
+  for (const [i, r] of reservations.entries()) {
     if (r.status !== 'waiting') continue;
+    // 줄이 줄 때마다 알림 하나의 내용만 소리 없이 바꾼다
+    const now = currentTurnIndex + 1;
+    if (adminStarted && !r.pendingSeatIds.length && currentTurnIndex >= 0 && i > currentTurnIndex && r.pushedQueue !== now) {
+      r.pushedQueue = now;
+      const payload = { title: `지금 ${now}번째 팀`, body: `내 순번 ${i + 1}번`, tag: 'queue', quiet: true };
+      for (const m of r.members) sendPush(m, payload, isApplePush);
+    }
     if (r.pendingSeatIds.length) {
       // 좌석이 배정됨 (일반 차례, 우선 확보 모두) -> 모둠원 전원에게, 몇 번 자리인지 같이
       if (r.pushedTurnFor !== r.turnDeadline) {

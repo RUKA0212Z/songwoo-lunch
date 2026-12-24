@@ -1334,6 +1334,12 @@
     turnBuzzed = true;
     if(navigator.vibrate) navigator.vibrate([600, 200, 600, 200, 600]);
   }
+  function closeQueueNotice(){
+    if(!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.getRegistration()
+      .then(reg => reg && reg.getNotifications({ tag: 'queue' }))
+      .then(list => list && list.forEach(n => n.close())).catch(() => {});
+  }
   function render(){
     if(!state) return;
     const mine = findMine();
@@ -1453,6 +1459,8 @@
       }
     }
 
+    // 줄에서 빠졌으면 남아 있는 실시간 순번 알림을 지운다
+    if(state.reservations && !(mine && mine.status === 'waiting' && !hasPendingSeats(mine))) closeQueueNotice();
     const myTurn = mine && hasPendingSeats(mine) && !hasIConfirmed(mine);
     document.getElementById('turnAlert').classList.toggle('active', !!myTurn);
     if(myTurn){
