@@ -445,10 +445,36 @@
   @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
     .navbar{background:rgba(255,255,255,.6); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);}
   }
+  /* ---------- 유리 화면: 색 덩어리 배경 위에 유리 카드 ---------- */
+  /* 진한 색 덩어리. 흐림 필터 대신 그라데이션이라 가볍다 */
+  .content-area{background:transparent; z-index:1;}
+  #bgFx{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0;}
+  #bgFx::before{content:""; position:absolute; inset:-15%;
+    background:
+      radial-gradient(circle 250px at 18% 16%, #39b7c3 0 30%, transparent 100%),
+      radial-gradient(circle 230px at 86% 28%, #9ef0a8 0 34%, transparent 100%),
+      radial-gradient(circle 250px at 16% 76%, #ffc3ad 0 34%, transparent 100%),
+      radial-gradient(circle 200px at 84% 68%, #8fdde6 0 30%, transparent 100%);
+    animation:drift 14s ease-in-out infinite alternate;}
+  @keyframes drift{to{transform:translate(9%,6%) scale(1.12);}}
+  @media (prefers-reduced-motion:reduce){ #bgFx::before{animation:none;} }
+  #screen-map{background:var(--bg); min-height:100%;}
+  .app-top{background:transparent !important; position:relative; z-index:1;}
+  .app-top .greet{color:#1f7f8a !important; opacity:1 !important; font-weight:700;}
+  .app-top h1{color:var(--ink) !important;}
+  #reloadBtn{background:rgba(255,255,255,.55); color:#1f7f8a;}
+  .content-area .card, .content-area .hero-card{background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.34)); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%); border:1px solid rgba(255,255,255,.8); border-radius:26px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff;}
+  .content-area .btn-primary{background:linear-gradient(135deg,#39b7c3,#4fcbb4); box-shadow:0 8px 20px rgba(57,183,195,.4), inset 0 1px 0 rgba(255,255,255,.5);}
+  .content-area .btn-outline{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.9);}
+  /* 색 위에서도 글씨가 읽히게 진하게 */
+  .app-top .greet{color:#12474e !important;}
+  .content-area .hero-sub, .content-area .hero-unit, .content-area .menu-date{color:#8a6a65;}
+  .nav-item{color:#a88a84;} .nav-item.active{color:#1f7f8a;}
 </style>
 </head>
 <body>
 <div id="app">
+  <div id="bgFx" aria-hidden="true"></div>
 
   <div id="intro">
     <div class="topbar">
