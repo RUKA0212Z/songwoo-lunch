@@ -57,21 +57,24 @@
     overflow:hidden;
   }
 
-  #loginScreen{
-    position:absolute; inset:0; z-index:100;
-    background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%);
-    display:flex; overflow-y:auto;
-    padding:24px;
-  }
-  .login-card{margin:auto; background:#fff; border-radius:var(--radius-lg); padding:26px 22px; width:100%; box-shadow:0 14px 34px rgba(0,0,0,.18);}
-  .login-card h2{font-size:19px; font-weight:800; color:var(--ink); margin-bottom:4px;}
-  .login-card .desc{font-size:13px; color:var(--sub); margin-bottom:18px;}
-  .login-row{display:flex; gap:8px; margin-bottom:10px;}
+  #loginScreen{position:absolute; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; overflow-y:auto;}
+  #loginScreen > *{flex-shrink:0;}
+  #loginScreen .topbar{padding:calc(env(safe-area-inset-top,0px) + 40px) 24px 52px;}
+  #loginScreen .topbar .greet{color:#fff;}
+  #loginScreen .topbar h1{font-size:28px; margin-top:6px;}
+  .login-card{position:relative; margin:-22px 20px 0; background:var(--card); border-radius:var(--radius-lg); padding:22px; box-shadow:0 10px 26px rgba(230,68,79,.14);}
+  .login-card label{display:block; font-size:13px; font-weight:700; color:#8a6a65;}
+  .login-card select, .login-card input{margin:6px 0 14px;}
+  .login-row{display:flex; gap:10px;}
+  .login-row > div{flex:1;}
+  .login-note{font-size:13px; color:#8a6a65; text-align:center; padding:18px 20px 0;}
+  .login-foot{margin-top:auto; padding:16px 20px calc(env(safe-area-inset-bottom,0px) + 10px);}
   select, input[type=text], input[type=password]{
     width:100%; padding:13px; border-radius:12px; border:1.5px solid var(--line);
     font-size:14.5px; outline:none; background:#fffaf6; color:var(--ink); margin-top:8px;
   }
   select:focus, input[type=text]:focus{border-color:var(--primary);}
+  #adminCard .login-row{margin-bottom:10px;}
   .login-tabs{display:flex; gap:8px; margin-top:16px;}
   .login-tabs .btn{margin-top:0;}
   #loginError{color:var(--danger); font-size:12.5px; margin-top:8px; display:none;}
@@ -281,23 +284,29 @@
   </div>
 
   <div id="loginScreen">
+    <div class="topbar">
+      <div class="greet">송우고 급식 예약</div>
+      <h1 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">로그인</h1>
+    </div>
     <div class="login-card">
-      <h2 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">급식줄 예약</h2>
-      <div class="desc">이름 · 반 · 번호</div>
-      <input type="text" id="loginName" placeholder="이름" maxlength="20" autocomplete="off">
+      <label for="loginName">이름</label>
+      <input type="text" id="loginName" maxlength="20" autocomplete="off">
       <div class="login-row">
-        <select id="loginClass"></select>
-        <select id="loginNumber"></select>
+        <div><label for="loginClass">반</label><select id="loginClass"></select></div>
+        <div><label for="loginNumber">번호</label><select id="loginNumber"></select></div>
       </div>
       <div id="loginError">반/번호/이름을 모두 입력해주세요</div>
       <div class="login-tabs">
-        <button class="btn btn-primary" onclick="login(false)">입장</button>
+        <button class="btn btn-primary" onclick="login(false)">로그인</button>
       </div>
-      <button class="btn btn-ghost" id="loginTutorialBtn" style="margin-top:6px;" onclick="openTutorial()">앱 설치 방법</button>
       <div id="adminSecretBox" style="display:none; margin-top:16px; padding-top:16px; border-top:1px solid var(--line);">
         <input type="password" id="adminPasswordInput" placeholder="관리자 비밀번호">
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="tryAdminLogin()">관리자 인증</button>
+        <button class="btn btn-outline" onclick="tryAdminLogin()">관리자 인증</button>
       </div>
+    </div>
+    <div class="login-note">처음이면 PIN 4자리 설정</div>
+    <div class="login-foot">
+      <button class="btn btn-ghost" id="loginTutorialBtn" onclick="openTutorial()">앱처럼 설치하는 방법</button>
     </div>
   </div>
 
