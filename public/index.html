@@ -294,7 +294,7 @@
   #tutTabs button.on{background:#fff; color:var(--ink); box-shadow:0 1px 4px rgba(0,0,0,.08);}
   .tut-art{height:200px; margin-top:12px; border-radius:16px; background:#eef1f4; display:flex; align-items:center; justify-content:center; padding:16px;}
   .tut-title{font-size:20px; font-weight:800; color:var(--ink); margin:18px 0 6px;}
-  .tut-desc{font-size:14px; color:#8a6a65; line-height:1.6; min-height:45px;}
+  .tut-desc{font-size:14px; color:#8a6a65; line-height:1.6; min-height:23px;}
   .tut-desc b{color:var(--ink);}
   .tut-desc + .btn{margin-top:12px;}
   .tut-q{font-size:21px; font-weight:800; color:var(--ink); line-height:1.4; margin:22px 0 18px;}
@@ -1479,23 +1479,23 @@
     <path d="M28-28L7 7-7-7Z" fill="#ff3b30"/><path d="M-28 28L-7-7 7 7Z" fill="#fff"/></svg>`;
   const SHARE_PATH = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2';
   const row = (text, icon, hit) => `<div class="art-row ${hit ? 'art-hit' : 'dim'}">${icon || ''}${text}</div>`;
-  const APP_STEP = { art:'<div class="art-app"><img src="/icons/icon-192.png" alt=""><span>급식예약</span></div>', title:'설치한 앱 열기', desc:'홈 화면의 <b>급식예약</b>을 눌러 로그인<br>없으면 앱 목록에서 <b>급식예약</b> 검색' };
+  const APP_STEP = { art:'<div class="art-app"><img src="/icons/icon-192.png" alt=""><span>급식예약</span></div>', title:'설치한 앱 열기', desc:'홈 화면에 없으면 앱 목록에서 검색' };
   const TUTORIAL = {
     ios: [
-      { art: SAFARI_ICON, title:'사파리로 열기', desc:'카카오톡 말고 <b>사파리</b>에서 열어요<br>알림은 iOS 16.4 이상' },
-      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit big">${line('M5 12h.01M12 12h.01M19 12h.01', 40)}</i></div>`, title:'⋯ 먼저 누르기', desc:'화면 아래 오른쪽에 있어요<br><em>공유 버튼은 이 안에 있어요</em>' },
-      { art:`<div class="art-menu">${row('공유', line(SHARE_PATH, 24), true)}${row('책갈피에 추가')}${row('새로운 탭')}</div>`, title:'공유 누르기', desc:'⋯ 없이 공유 버튼이 바로 보이면<br>그걸 누르면 돼요' },
-      { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'목록을 위로 올리면 보여요' },
-      { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'화면 오른쪽 위에 있어요' },
+      { art: SAFARI_ICON, title:'사파리로 열기', desc:'' },
+      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit big">${line('M5 12h.01M12 12h.01M19 12h.01', 40)}</i></div>`, title:'⋯ 먼저 누르기', desc:'화면 아래 오른쪽' },
+      { art:`<div class="art-menu">${row('공유', line(SHARE_PATH, 24), true)}${row('책갈피에 추가')}${row('새로운 탭')}</div>`, title:'공유 누르기', desc:'' },
+      { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'' },
+      { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'오른쪽 위' },
       APP_STEP,
     ],
     android: [
-      { art: CHROME_ICON, title:'크롬으로 열기', desc:'카카오톡 말고 <b>크롬</b>에서 열어요' },
-      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line('M12 5h.01M12 12h.01M12 19h.01', 26)}</i></div>`, title:'⋮ 누르기', desc:'화면 오른쪽 위에 있어요' },
-      { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'목록을 아래로 내리면 보여요' },
+      { art: CHROME_ICON, title:'크롬으로 열기', desc:'' },
+      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line('M12 5h.01M12 12h.01M12 19h.01', 26)}</i></div>`, title:'⋮ 누르기', desc:'오른쪽 위' },
+      { art:`<div class="art-menu">${row('번역…')}${row('설치 및 바로가기 만들기', line('M10 4H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3M8 20h8M12 16v4M17 3v7M14 7l3 3 3-3', 24), true)}${row('데스크톱 사이트')}</div>`, title:'설치 및 바로가기 만들기', desc:'' },
       { art:`<div class="art-dialog"><p>설치 및 바로가기 만들기</p>
           <div class="art-opt art-hit"><i><img src="/icons/icon-192.png" alt=""><u>${line('M12 5v13M6 12l6 6 6-6', 12)}</u></i><span>설치</span></div>
-          <div class="art-opt art-no"><i><img src="/icons/icon-192.png" alt=""><u>${CHROME_ICON.replace('art-chrome', '')}</u></i><span>바로가기 만들기<small>Chrome에서 바로가기 열기</small></span><b>✕</b></div></div>`, title:'설치 누르기', desc:'<b>설치</b>를 골라요<br><em>바로가기는 예약 불가</em>' },
+          <div class="art-opt art-no"><i><img src="/icons/icon-192.png" alt=""><u>${CHROME_ICON.replace('art-chrome', '')}</u></i><span>바로가기 만들기<small>Chrome에서 바로가기 열기</small></span><b>✕</b></div></div>`, title:'설치 누르기', desc:'<em>바로가기는 예약 불가</em>' },
       APP_STEP,
     ],
   };
