@@ -458,7 +458,6 @@
     animation:drift 14s ease-in-out infinite alternate;}
   @keyframes drift{to{transform:translate(9%,6%) scale(1.12);}}
   @media (prefers-reduced-motion:reduce){ #bgFx::before{animation:none;} }
-  #screen-map{background:var(--bg); min-height:100%;}
   .app-top{background:transparent !important; position:relative; z-index:1;}
   .app-top .greet{color:#1f7f8a !important; opacity:1 !important; font-weight:700;}
   .app-top h1{color:var(--ink) !important;}
@@ -505,6 +504,12 @@
     .seg button.on, #tutTabs button.on{background:transparent; box-shadow:none;}
     @media (prefers-reduced-motion:reduce){ .seg::before, #tutTabs::before{transition:none;} }
   }
+  /* ---------- 좌석지도 유리 화면 ---------- */
+  #screen-map{background:transparent; padding:6px 16px 0 !important;}
+  #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
+  #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 330px); min-height:240px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
+  #screen-map .map-row-label{color:#1f7f8a;}
+  #screen-map .map-table-row{border-color:rgba(255,255,255,.95); border-radius:14px; box-shadow:0 6px 16px rgba(59,34,38,.08);}
 </style>
 </head>
 <body>
