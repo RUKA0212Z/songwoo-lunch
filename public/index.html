@@ -275,8 +275,7 @@
       <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>5분 안에 자리의 QR을 찍어요</span></div></div>
     </div>
     <div class="intro-actions">
-      <button class="btn btn-primary" onclick="closeIntro()">로그인</button>
-      <button class="btn btn-ghost" id="introTutorialBtn" onclick="openTutorial()">앱처럼 설치하는 방법</button>
+      <button class="btn btn-primary" onclick="closeIntro()">시작</button>
     </div>
   </div>
 
@@ -1430,7 +1429,6 @@
     const show = !isStandalone();
     document.getElementById('installCard').style.display = show ? 'block' : 'none';
     document.getElementById('loginTutorialBtn').style.display = show ? 'flex' : 'none';
-    document.getElementById('introTutorialBtn').style.display = show ? 'flex' : 'none';
   }
   // 소개 화면은 이 기기에서 처음 한 번만 (이미 로그인한 적이 있으면 건너뜀)
   function showIntroIfFirst(){
@@ -1442,6 +1440,7 @@
   function closeIntro(){
     try{ localStorage.setItem('lunchIntroSeen', '1'); }catch(e){}
     document.getElementById('intro').classList.remove('active');
+    if(!isStandalone()) openTutorial(); // 설치한 앱이 아니면 설치 방법부터 안내 (닫으면 로그인)
   }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
