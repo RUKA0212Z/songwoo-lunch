@@ -275,6 +275,7 @@ function dispatchPushes() {
       // 좌석이 배정됨 (일반 차례, 우선 확보 모두) -> 모둠원 전원에게, 몇 번 자리인지 같이
       if (r.pushedTurnFor !== r.turnDeadline) {
         r.pushedTurnFor = r.turnDeadline;
+        r.lastTurnPush = Date.now();
         const payload = {
           title: '내 차례예요',
           body: `${seatLabel(r.pendingSeatIds)} 자리예요. ${durationText(TURN_TIMEOUT_MS)} 안에 QR을 찍어 인증하세요.`,
@@ -296,6 +297,30 @@ function dispatchPushes() {
     }
   }
 }
+// 차례인데 아직 인증하지 않은 사람에게 1분마다 다시 알린다. 인증하거나 시간이 끝나면 멈춘다
+// (테스트는 TURN_REMIND_SEC=5)
+const TURN_REMIND_MS = (parseInt(process.env.TURN_REMIND_SEC) || 60) * 1000;
+function remindTurns() {
+  const now = Date.now();
+  for (const r of reservations) {
+    if (r.status !== 'waiting' || !r.pendingSeatIds.length || r.pushedTurnFor !== r.turnDeadline) continue;
+    const left = r.turnDeadline - now;
+    if (now - r.lastTurnPush < TURN_REMIND_MS || left < 5000) continue;
+    r.lastTurnPush = now;
+    const done = Object.values(r.seatConfirmedBy);
+    const seatsLeft = r.pendingSeatIds.filter((id) => !r.confirmedSeatIds.includes(id));
+    const payload = {
+      title: '아직 인증 전이에요',
+      body: `${seatLabel(seatsLeft)} 자리 · ${durationText(left)} 남았어요`,
+      tag: 'turn', urgent: true,
+    };
+    for (const m of r.members) {
+      if (!done.some((d) => d.className === m.className && d.number === m.number)) sendPush(m, payload);
+    }
+  }
+}
+setInterval(() => { try { remindTurns(); } catch (e) { console.error('[turn remind]', e); } }, 1000);
+
 // 테스트할 때 TURN_TIMEOUT_SEC=20 처럼 주면 5분 대신 20초로 확인 가능
 const TURN_TIMEOUT_MS = (parseInt(process.env.TURN_TIMEOUT_SEC) || 300) * 1000;
 // 착석 후 퇴식을 안 눌러도 이 시간이 지나면 좌석을 비운다 (테스트는 AUTO_RELEASE_SEC=20)
