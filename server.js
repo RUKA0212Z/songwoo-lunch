@@ -35,11 +35,8 @@ const validSeatCode = (seatId, code) => typeof code === 'string' && /^[0-9A-F]{1
 if (!ADMIN_PASSWORD) {
   console.warn('[경고] ADMIN_PASSWORD 환경변수가 없어 관리자 로그인이 비활성화됩니다.');
 }
-const MAX_LOGIN_FAILS = 5;                    // 연속 실패 허용 횟수
-const LOGIN_LOCK_MS = 10 * 60 * 1000;         // 초과 시 잠금 시간 (10분)
 const ADMIN_TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // 재연결용 토큰 유효기간 (12시간)
 
-const loginAttempts = new Map(); // ip -> { fails, lockedUntil }
 const adminTokens = new Map();   // token -> expiresAt
 
 function sha256(v) {
@@ -48,22 +45,6 @@ function sha256(v) {
 function passwordMatches(input) {
   if (!ADMIN_PASSWORD || typeof input !== 'string' || input.length > 200) return false;
   return crypto.timingSafeEqual(sha256(input), sha256(ADMIN_PASSWORD));
-}
-// 프록시(Render 등) 뒤에서는 프록시가 덧붙인 마지막 x-forwarded-for 값을 신뢰한다
-function clientIp(socket) {
-  const xff = socket.handshake.headers['x-forwarded-for'];
-  if (xff) return String(xff).split(',').pop().trim();
-  return socket.handshake.address;
-}
-function lockRemainingMs(ip) {
-  const a = loginAttempts.get(ip);
-  return a && a.lockedUntil > Date.now() ? a.lockedUntil - Date.now() : 0;
-}
-function recordLoginFailure(ip) {
-  const a = loginAttempts.get(ip) || { fails: 0, lockedUntil: 0 };
-  a.fails += 1;
-  if (a.fails >= MAX_LOGIN_FAILS) { a.lockedUntil = Date.now() + LOGIN_LOCK_MS; a.fails = 0; }
-  loginAttempts.set(ip, a);
 }
 function issueAdminToken() {
   const token = crypto.randomBytes(32).toString('hex');
@@ -81,7 +62,6 @@ function tokenValid(token) {
 setInterval(() => {
   const now = Date.now();
   for (const [t, exp] of adminTokens) if (exp < now) adminTokens.delete(t);
-  for (const [ip, a] of loginAttempts) if (a.lockedUntil < now && a.fails === 0) loginAttempts.delete(ip);
 }, 10 * 60 * 1000).unref();
 
 // ===== 푸시 알림 (웹 푸시) =====
@@ -808,22 +788,11 @@ io.on('connection', (socket) => {
   });
 
   safeOn('admin:login', (password) => {
-    const ip = clientIp(socket);
-    const lockMs = lockRemainingMs(ip);
-    if (lockMs > 0) {
-      socket.emit('admin:loginResult', { success: false, locked: true, retryAfterSec: Math.ceil(lockMs / 1000) });
-      return;
-    }
     if (passwordMatches(password)) {
-      loginAttempts.delete(ip);
       socket.data.isAdmin = true;
       socket.emit('admin:loginResult', { success: true, token: issueAdminToken() });
     } else {
-      recordLoginFailure(ip);
-      const nowLocked = lockRemainingMs(ip);
-      socket.emit('admin:loginResult', nowLocked > 0
-        ? { success: false, locked: true, retryAfterSec: Math.ceil(nowLocked / 1000) }
-        : { success: false });
+      socket.emit('admin:loginResult', { success: false });
     }
   });
 
