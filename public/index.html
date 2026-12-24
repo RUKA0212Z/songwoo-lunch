@@ -312,6 +312,7 @@
   .art-chrome{width:104px; height:104px;}
   .art-bar{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 8px 10px 16px; font-size:13px; color:#555;}
   .art-bar i{width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#1f1f1f;}
+  .art-bar i.big{width:64px; height:64px;} .art-bar i.big svg{stroke-width:3.6;}
   .art-menu{width:100%; background:#fff; border-radius:14px; padding:6px; box-shadow:0 4px 14px rgba(0,0,0,.12);}
   .art-row{display:flex; align-items:center; gap:12px; padding:13px 12px; border-radius:10px; font-size:14px; font-weight:600; color:#1f1f1f;}
   .art-row.dim{opacity:.35; font-weight:500;}
@@ -327,7 +328,6 @@
   .art-opt.art-no{opacity:.6;}
   .art-opt b{margin-left:auto; color:#c0392b; font-size:20px;}
   .tut-desc em{font-style:normal; font-weight:800; color:#c0392b;}
-  .art-btn{width:60px; height:60px; border-radius:16px; background:#fff; display:flex; align-items:center; justify-content:center; color:#1677ff;}
   .art-sheet{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 12px; font-size:14px; color:#1677ff;}
   .art-sheet em{font-style:normal; color:#1f1f1f; font-weight:700;}
   .art-sheet b{padding:8px 14px; border-radius:10px;}
@@ -1483,7 +1483,8 @@
   const TUTORIAL = {
     ios: [
       { art: SAFARI_ICON, title:'사파리로 열기', desc:'카카오톡 말고 <b>사파리</b>에서 열어요<br>알림은 iOS 16.4 이상' },
-      { art:`<div class="art-btn art-hit">${line(SHARE_PATH, 32)}</div>`, title:'공유 버튼 누르기', desc:'화면 아래에 있어요.<br>안 보이면 <b>⋯</b> 먼저' },
+      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit big">${line('M5 12h.01M12 12h.01M19 12h.01', 40)}</i></div>`, title:'⋯ 먼저 누르기', desc:'화면 아래 오른쪽에 있어요<br><em>공유 버튼은 이 안에 있어요</em>' },
+      { art:`<div class="art-menu">${row('공유', line(SHARE_PATH, 24), true)}${row('책갈피에 추가')}${row('새로운 탭')}</div>`, title:'공유 누르기', desc:'⋯ 없이 공유 버튼이 바로 보이면<br>그걸 누르면 돼요' },
       { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'목록을 위로 올리면 보여요' },
       { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'화면 오른쪽 위에 있어요' },
       APP_STEP,
