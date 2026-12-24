@@ -4,6 +4,7 @@ const { Server } = require('socket.io');
 const crypto = require('crypto');
 const zlib = require('zlib');
 const webpush = require('web-push');
+const qrcode = require('qrcode-generator');
 
 const app = express();
 const server = http.createServer(app);
@@ -23,6 +24,13 @@ app.use(express.static('public', {
 // ===== 관리자 인증 =====
 // 비밀번호는 코드에 두지 않고 환경변수로만 받는다. 없으면 관리자 로그인을 막는다.
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+// 좌석 QR 에 넣는 비밀 코드의 씨앗. 있으면 QR 을 찍는 인증은 좌석별 코드가 맞아야 한다.
+// 값이 바뀌면 인쇄한 QR 을 모두 다시 뽑아야 한다.
+const QR_SECRET = process.env.QR_SECRET || '';
+if (!QR_SECRET) console.warn('[경고] QR_SECRET 환경변수가 없어 좌석 번호만으로 QR 인증이 됩니다.');
+const seatCode = (seatId) => crypto.createHmac('sha256', QR_SECRET).update(seatId).digest('hex').slice(0, 12).toUpperCase();
+const validSeatCode = (seatId, code) => typeof code === 'string' && /^[0-9A-F]{12}$/.test(code)
+  && crypto.timingSafeEqual(Buffer.from(code), Buffer.from(seatCode(seatId)));
 if (!ADMIN_PASSWORD) {
   console.warn('[경고] ADMIN_PASSWORD 환경변수가 없어 관리자 로그인이 비활성화됩니다.');
 }
@@ -902,6 +910,11 @@ io.on('connection', (socket) => {
       socket.emit('confirmSeat:error', '배정된 좌석이 아니에요');
       return;
     }
+    // temp 는 "착석 인증 완료 (임시)" 버튼. 그 버튼을 없앨 때 이 예외도 지운다
+    if (QR_SECRET && payload.temp !== true && !validSeatCode(seatId, payload.code)) {
+      socket.emit('confirmSeat:error', '사용할 수 없는 QR이에요');
+      return;
+    }
     if (res.confirmedSeatIds.includes(seatId)) {
       socket.emit('confirmSeat:error', '이미 확인된 좌석이에요');
       return;
@@ -978,6 +991,19 @@ io.on('connection', (socket) => {
     }
     checkPriorityLocked();
     broadcastState();
+  });
+
+  // 관리자: 인쇄할 좌석 QR
+  safeOn('admin:qr', () => {
+    if (!socket.data.isAdmin) return;
+    if (!QR_SECRET) return socket.emit('admin:qrResult', { error: 'Render에 QR_SECRET을 먼저 설정해주세요' });
+    const cards = seats.map(({ id }) => {
+      const qr = qrcode(0, 'M');
+      qr.addData(`SEAT-${id}.${seatCode(id)}`);
+      qr.make();
+      return { id, svg: qr.createSvgTag({ cellSize: 4, margin: 8, scalable: true }) };
+    });
+    socket.emit('admin:qrResult', { cards });
   });
 
   safeOn('admin:reset', () => {
