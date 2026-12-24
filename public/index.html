@@ -69,6 +69,7 @@
   .login-card h2{font-size:19px; font-weight:800; color:var(--ink); margin-bottom:4px;}
   .login-card .desc{font-size:13px; color:var(--sub); margin-bottom:18px;}
   .login-row{display:flex; gap:8px; margin-bottom:10px;}
+  .login-note{font-size:12px; color:#a8908b; text-align:center; margin-top:8px;}
   select, input[type=text], input[type=password]{
     width:100%; padding:13px; border-radius:12px; border:1.5px solid var(--line);
     font-size:14.5px; outline:none; background:#fffaf6; color:var(--ink); margin-top:8px;
@@ -364,11 +365,14 @@
     <div class="login-card">
       <h2 id="loginTitle" onclick="handleTitleTap()" style="cursor:default;">급식줄 예약</h2>
       <div id="studentForm">
-      <div class="desc">이름 · 반 · 번호</div>
-      <input type="text" id="loginName" placeholder="이름" maxlength="20" autocomplete="off">
+      <div class="desc">반 · 번호 · 이름</div>
       <div class="login-row">
-        <select id="loginClass"></select>
-        <select id="loginNumber"></select>
+        <select id="loginClass" aria-label="반" onchange="showNameBox()"></select>
+        <select id="loginNumber" aria-label="번호" onchange="showNameBox()"></select>
+      </div>
+      <div id="nameBox" style="display:none;">
+        <input type="text" id="loginName" placeholder="이름" maxlength="20" autocomplete="off">
+        <div class="login-note">꼭 본인 정보를 입력해주세요</div>
       </div>
       <div id="loginError">반/번호/이름을 모두 입력해주세요</div>
       <div class="login-tabs">
@@ -604,6 +608,7 @@
 <script>
   const classSel = document.getElementById('loginClass');
   const numSel = document.getElementById('loginNumber');
+  classSel.add(new Option('반', '')); numSel.add(new Option('번호', ''));
   for(let i=1;i<=10;i++){ const o=document.createElement('option'); o.value=i; o.textContent=`${i}반`; classSel.appendChild(o); }
   for(let i=1;i<=21;i++){ const o=document.createElement('option'); o.value=i; o.textContent=`${i}번`; numSel.appendChild(o); }
   const resetClassSel = document.getElementById('resetClass');
@@ -713,6 +718,10 @@
     connectAdmin(pw);
   }
 
+  // 이름 칸은 반과 번호를 고른 뒤에 보여준다
+  function showNameBox(){
+    if(classSel.value && numSel.value) document.getElementById('nameBox').style.display = 'block';
+  }
   // PIN 창은 로그인 버튼을 누른 뒤에만 띄운다 (앱을 열 때 자동 로그인하는 중에는 띄우지 않는다)
   let pinAllowed = false;
   function login(isAdmin, auto){
@@ -723,7 +732,7 @@
     const number = numSel.value;
 
     const errEl = document.getElementById('loginError');
-    if(!name){
+    if(!name || !className || !number){
       errEl.textContent = '반/번호/이름을 모두 입력해주세요';
       errEl.style.display = 'block';
       return;
@@ -1612,6 +1621,7 @@
         document.getElementById('loginName').value = saved.name;
         classSel.value = saved.className;
         numSel.value = saved.number;
+        showNameBox();
         login(false, true); // 이 기기 인증이 살아 있으면 바로 입장, 아니면 화면에 정보만 채운다
       }
     }catch(e){ console.error(e); }
