@@ -470,6 +470,22 @@
   .app-top .greet{color:#12474e !important;}
   .content-area .hero-sub, .content-area .hero-unit, .content-area .menu-date{color:#8a6a65;}
   .nav-item{color:#a88a84;} .nav-item.active{color:#1f7f8a;}
+  /* 위쪽 이름 */
+  .app-top .greet{font-size:14px;}
+  .app-top h1{font-size:25px; margin-top:5px;}
+  /* ---------- 오늘의 급식 접기 ---------- */
+  #mealToggle{display:flex; width:100%; align-items:center; justify-content:space-between; min-height:44px; margin:-10px 0; border:none; background:none; color:#1f7f8a; cursor:pointer; transition:transform .4s cubic-bezier(.34,1.7,.64,1);}
+  #mealToggle h2{margin:0; font-size:15px;}
+  #mealToggle:active{transform:scale(.96); transition-duration:.08s;}
+  #mealToggle svg{transform:rotate(180deg); transition:transform .5s cubic-bezier(.34,1.8,.64,1);}
+  #mealFold{display:grid; grid-template-rows:1fr; transition:grid-template-rows .55s cubic-bezier(.34,1.45,.64,1);}
+  #mealFold > div{min-height:0; overflow:hidden;}
+  #mealFold > div > :first-child{margin-top:12px;}
+  #mealFold > div > *{transition:opacity .3s ease, transform .5s cubic-bezier(.34,1.6,.64,1);}
+  #mealCard.folded #mealToggle svg{transform:rotate(0deg);}
+  #mealCard.folded #mealFold{grid-template-rows:0fr; transition:grid-template-rows .38s cubic-bezier(.5,0,.2,1);}
+  #mealCard.folded #mealFold > div > *{opacity:0; transform:translateY(-14px) scale(.96);}
+  @media (prefers-reduced-motion:reduce){ #mealFold, #mealFold > div > *, #mealToggle, #mealToggle svg{transition:none !important;} }
 </style>
 </head>
 <body>
@@ -594,10 +610,15 @@
         </div>
       </div>
 
-      <div class="card">
-        <h2>오늘의 급식</h2>
-        <div class="menu-date" id="mealDate">불러오는 중...</div>
-        <div class="menu-list" id="mealList"></div>
+      <div class="card" id="mealCard">
+        <button type="button" id="mealToggle" onclick="toggleMealCard()" aria-expanded="true" aria-controls="mealFold">
+          <h2>오늘의 급식</h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="mealFold"><div>
+          <div class="menu-date" id="mealDate">불러오는 중...</div>
+          <div class="menu-list" id="mealList"></div>
+        </div></div>
       </div>
 
     </div>
@@ -1143,6 +1164,17 @@
       el.animate([{ transform:'translateY(70%)', opacity:0 }, { transform:'translateY(0)', opacity:1 }], { duration:520, easing:'cubic-bezier(.34,1.5,.64,1)' });
     }).observe(el, { childList:true });
   })();
+  // 오늘의 급식 접기/펴기. 고른 상태는 이 폰에 기억한다
+  function setMealFolded(folded){
+    document.getElementById('mealCard').classList.toggle('folded', folded);
+    document.getElementById('mealToggle').setAttribute('aria-expanded', !folded);
+  }
+  function toggleMealCard(){
+    const folded = !document.getElementById('mealCard').classList.contains('folded');
+    setMealFolded(folded);
+    try{ localStorage.setItem('lunchMealFolded', folded ? '1' : ''); }catch(e){}
+  }
+  try{ setMealFolded(!!localStorage.getItem('lunchMealFolded')); }catch(e){}
   // 메뉴가 처음 보이거나 화면 크기가 바뀌면 움직임 없이 제자리에 둔다
   new ResizeObserver(() => moveNavDot(false)).observe(document.querySelector('.navbar'));
   function openModal(id){ document.getElementById(id).classList.add('active'); }
