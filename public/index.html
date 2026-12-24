@@ -202,6 +202,11 @@
   .btn-ghost{background:transparent; color:var(--sub); font-weight:600; font-size:13px; padding:10px;}
   .btn:disabled{opacity:.4; cursor:not-allowed;}
   .contact-link{text-decoration:none; box-sizing:border-box;}
+  .menu-rows{margin-top:8px;}
+  .menu-row{display:flex; width:100%; box-sizing:border-box; align-items:center; gap:12px; padding:15px 2px; border:none; border-top:1px solid var(--line); background:none; font:inherit; font-size:14px; font-weight:600; color:var(--ink); text-align:left; text-decoration:none; cursor:pointer;}
+  .menu-row:first-child{border-top:none;}
+  .menu-ic{width:22px; height:22px; color:var(--primary);}
+  .menu-chev{width:16px; height:16px; margin-left:auto; color:#cfaaa0;}
 
   .two-col{display:flex; gap:10px;}
   .two-col .btn{margin-top:0;}
@@ -594,12 +599,13 @@
       <div class="card">
         <h2>계정</h2>
         <div class="hero-sub" id="accountText">-</div>
-        <button class="btn btn-outline" style="margin-top:14px;" onclick="showIntro()">소개 화면 보기</button>
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="openGuide()">사용 방법</button>
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="openNotifHelp()">알림 팝업·진동 설정</button>
-        <a style="margin-top:10px;" class="btn btn-outline contact-link" href="https://open.kakao.com/o/sU4uXT2i" target="_blank" rel="noopener">오픈채팅으로 문의</a>
-        <button class="btn btn-outline" style="margin-top:10px;" onclick="logout()">로그아웃</button>
+        <div class="menu-rows">
+          <button type="button" class="menu-row" onclick="showIntro()"><svg class="menu-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>소개 화면<svg class="menu-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button type="button" class="menu-row" onclick="openNotifHelp()"><svg class="menu-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg>알림 설정<svg class="menu-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          <a class="menu-row" href="https://open.kakao.com/o/sU4uXT2i" target="_blank" rel="noopener"><svg class="menu-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l10 5V5L7 10z"/><path d="M7 14l1.5 6h3L10 15.5"/><path d="M20.5 9.5v5"/></svg>문의하기<svg class="menu-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a>
+        </div>
       </div>
+      <button class="btn btn-ghost" onclick="logout()">로그아웃</button>
     </div>
 
   </div>
