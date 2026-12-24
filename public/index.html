@@ -368,6 +368,7 @@
   .g-box u:nth-of-type(2){right:0; top:0; border-width:5px 5px 0 0; border-radius:0 10px 0 0;}
   .g-box u:nth-of-type(3){left:0; bottom:0; border-width:0 0 5px 5px; border-radius:0 0 0 10px;}
   .g-box u:nth-of-type(4){right:0; bottom:0; border-width:0 5px 5px 0; border-radius:0 0 10px 0;}
+  .guide-desc{min-height:158px; word-break:keep-all;}
   .tut-arrow:disabled{opacity:.35; cursor:default;}
   .art-app{display:flex; flex-direction:column; align-items:center; gap:10px; font-size:14px; font-weight:700; color:var(--ink);}
   .art-app img{width:88px; height:88px; border-radius:22px; box-shadow:0 6px 16px rgba(0,0,0,.18);}
@@ -837,11 +838,11 @@
   // 처음 쓰는 사람을 위한 사용 방법. 처음 입장할 때 한 번 뜨고 마이페이지에서 다시 볼 수 있다
   const GUIDE_QR = '<svg width="52" height="52" viewBox="0 0 7 7" fill="#3b2226" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 0h3v3H0zm1 1v1h1V1zM4 0h3v3H4zm1 1v1h1V1zM0 4h3v3H0zm1 1v1h1V5zM4 4h1v1H4zm2 0h1v1H6zM5 5h1v1H5zM4 6h1v1H4zm2 0h1v1H6zM3 1h1v2H3zM3 4h1v1H3z"/></svg>';
   const GUIDE = [
-    { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'모둠 예약은 모둠장만' },
-    { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 3번째 차례부터<br>고른 뒤에는 변경 불가' },
-    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면의 <b>알림 켜기</b> 누르기' },
-    { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'자리의 QR 찍기', desc:'5분 안에 인증<br><em>지나면 자리 취소</em>' },
-    { art:'<div class="g-one"><button class="btn btn-outline" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'퇴식한 날은 재예약 불가' },
+    { art:'<div class="g-btns"><button class="btn btn-primary" tabindex="-1">개인 예약</button><button class="btn btn-outline" tabindex="-1">모둠 예약</button></div>', title:'예약하기', desc:'관리자가 예약을 열면 홈 화면에서 예약해요.<br>혼자면 <b>개인&nbsp;예약</b>, 친구들과 먹으면 <b>모둠&nbsp;예약</b>을 눌러요.<br>모둠은 코드로 최대 6명이 모이고, 모둠장이 예약해요.' },
+    { art:'<div class="g-card"><b>좌석 선택</b><div class="g-seats"><i class="x">A1</i><i>A3</i><i class="on">A5</i><i>A7</i><i>A9</i><i>A2</i><i class="x">A4</i><i>A6</i><i>A8</i><i>A10</i></div></div>', title:'자리 미리 고르기', desc:'내 앞 3번째 차례가 시작되면 좌석지도에서 자리를 고를 수 있어요.<br>한 번 고르면 바꿀 수 없고, 안 고르면 자동으로 배정돼요.<br>모둠은 모둠장이 시작 자리를 골라요.' },
+    { art:'<div class="g-push"><img src="/icons/icon-192.png" alt=""><div><b>내 차례예요</b><span>A5 자리 · 5분 안에 인증</span></div></div>', title:'알림 켜기', desc:'홈 화면에서 <b>알림 켜기</b>를 눌러 두세요.<br>자리를 고를 수 있을 때와 내 차례가 됐을 때 알려드려요.' },
+    { art:`<div class="g-qr"><div class="g-time">04:59</div><div class="g-box"><u></u><u></u><u></u><u></u>${GUIDE_QR}</div></div>`, title:'자리의 QR 찍기', desc:'내 차례가 되면 자리가 정해지고 카메라가 켜져요.<br><em>5분 안에</em> 그 자리의 QR을 찍어주세요.<br>시간이 지나면 자리가 취소되고, 다시 예약하면 맨 뒤 순번이에요.<br>모둠은 각자 찍어야 해요.' },
+    { art:'<div class="g-one"><button class="btn btn-outline" tabindex="-1">취식 완료 (퇴식)</button></div>', title:'다 먹으면 퇴식', desc:'다 먹으면 <b>취식 완료</b>를 눌러 자리를 비워주세요.<br>안 눌러도 20분이 지나면 자동으로 퇴식돼요.<br>퇴식한 날에는 다시 예약할 수 없어요.' },
   ];
   let guideStep = 0;
   function openGuide(){
@@ -855,7 +856,7 @@
     const cur = GUIDE[guideStep];
     const last = guideStep === GUIDE.length - 1;
     document.getElementById('guideBody').innerHTML = `<div class="tut-art">${cur.art}</div>
-      <div class="tut-title">${cur.title}</div><div class="tut-desc" style="min-height:45px">${cur.desc}</div>`;
+      <div class="tut-title">${cur.title}</div><div class="tut-desc guide-desc">${cur.desc}</div>`;
     document.getElementById('guideDots').innerHTML = GUIDE.map((_, i) => `<i class="${i === guideStep ? 'on' : ''}"></i>`).join('');
     document.getElementById('guidePrev').disabled = guideStep === 0;
     const next = document.getElementById('guideNext');
