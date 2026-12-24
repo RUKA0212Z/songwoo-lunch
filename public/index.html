@@ -1450,7 +1450,6 @@
   }
 
   // ===== 앱 설치(PWA) =====
-  let deferredInstallPrompt = null;
   function isStandalone(){
     return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
@@ -1525,8 +1524,7 @@
     document.getElementById('tutTabAndroid').className = os === 'android' ? 'on' : '';
     body.innerHTML = `<div class="tut-art">${cur.art}</div>
       <div class="tut-title">${cur.title}</div>
-      <div class="tut-desc">${cur.desc}</div>
-      ${os === 'android' && !last && deferredInstallPrompt ? '<button class="btn btn-outline" onclick="installApp()">바로 설치</button>' : ''}`;
+      <div class="tut-desc">${cur.desc}</div>`;
     document.getElementById('tutDots').innerHTML = steps.map((_, i) => `<i class="${i === tutStep ? 'on' : ''}"></i>`).join('');
     document.getElementById('tutPrev').innerHTML = line('M15 5l-7 7 7 7', 22);
     const next = document.getElementById('tutNext');
@@ -1570,23 +1568,10 @@
     if(!isStandalone()){ openTutorial(); return; } // 사이트는 설치 안내를 닫으면 다시 소개 화면
     document.getElementById('intro').classList.remove('active');
   }
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    showInstallCard();
-  });
   window.addEventListener('appinstalled', () => {
-    deferredInstallPrompt = null;
     document.getElementById('installCard').style.display = 'none';
     closeTutorial();
   });
-  async function installApp(){
-    if(!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    closeTutorial();
-  }
   if('serviceWorker' in navigator){
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch((e) => console.error('SW 등록 실패', e));
