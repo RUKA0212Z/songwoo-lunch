@@ -512,6 +512,18 @@
   #screen-map{background:transparent; padding:6px 16px 0 !important;}
   #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
   #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 372px); min-height:200px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
+  /* ---------- 반/번호 고르기 창 ---------- */
+  .pick{width:100%; min-width:0; min-height:48px; margin-top:8px; padding:13px 30px 13px 13px; border-radius:12px; border:1.5px solid var(--line); background:#fffaf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%231f7f8a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; font:inherit; font-size:14.5px; color:var(--ink); text-align:left; cursor:pointer;}
+  .two-col > .pick, .login-row > .pick{flex:1;}
+  #pickPopup{display:none; position:absolute; inset:0; z-index:220; background:rgba(59,34,38,.45); align-items:center; justify-content:center; padding:24px;}
+  #pickPopup.active{display:flex;}
+  .pick-box{width:100%; max-width:340px; max-height:100%; overflow-y:auto; background:#fff; border-radius:28px; padding:22px 18px; box-shadow:0 20px 50px rgba(59,34,38,.25); animation:popIn .45s cubic-bezier(.34,1.45,.64,1) backwards;}
+  .pick-box h3{font-size:18px; font-weight:800; color:var(--ink); text-align:center; margin-bottom:16px;}
+  #pickGrid{display:grid; grid-template-columns:repeat(4,1fr); gap:8px;}
+  #pickGrid button{min-height:50px; border:none; border-radius:14px; background:var(--bg); font:inherit; font-size:15px; font-weight:700; color:var(--ink); cursor:pointer; transition:transform .3s cubic-bezier(.34,1.6,.64,1);}
+  #pickGrid button:active{transform:scale(.92); transition-duration:.08s;}
+  #pickGrid button.on{background:var(--primary); color:#fff;}
+  @media (prefers-reduced-motion:reduce){ .pick-box{animation:none;} }
 </style>
 </head>
 <body>
@@ -838,6 +850,13 @@
     </div>
   </div>
 
+  <div id="pickPopup" role="dialog" aria-modal="true" aria-labelledby="pickTitle" onclick="if(event.target===this) closePicker()">
+    <div class="pick-box">
+      <h3 id="pickTitle"></h3>
+      <div id="pickGrid"></div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <div class="navbar">
@@ -868,6 +887,47 @@
   const resetNumSel = document.getElementById('resetNumber');
   for(let i=1;i<=10;i++){ const o=document.createElement('option'); o.value=i; o.textContent=`${i}반`; resetClassSel.appendChild(o); }
   for(let i=1;i<=21;i++){ const o=document.createElement('option'); o.value=i; o.textContent=`${i}번`; resetNumSel.appendChild(o); }
+
+  // 폰 기본 목록 대신 앱 모양의 고르기 창. 값은 원래 select 에 담아 두어 나머지 코드는 그대로다
+  [classSel, numSel, resetClassSel, resetNumSel].forEach(makePicker);
+  function makePicker(sel){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pick';
+    btn.id = sel.id + 'Btn';
+    btn.setAttribute('aria-haspopup', 'dialog');
+    const sync = () => {
+      btn.textContent = sel.options[sel.selectedIndex].text;
+      btn.setAttribute('aria-label', `${sel.getAttribute('aria-label')} 고르기, 지금 ${btn.textContent}`);
+    };
+    // 코드에서 값을 넣어도(자동 로그인) 버튼 글씨가 따라온다
+    const native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', { get(){ return native.get.call(sel); }, set(v){ native.set.call(sel, v); sync(); } });
+    btn.onclick = () => openPicker(sel, sync);
+    sel.style.display = 'none';
+    sel.after(btn);
+    sync();
+  }
+  function openPicker(sel, sync){
+    document.getElementById('pickTitle').textContent = `${sel.getAttribute('aria-label')} 선택`;
+    const grid = document.getElementById('pickGrid');
+    grid.innerHTML = '';
+    [...sel.options].filter(o => o.value).forEach(o => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o.text;
+      b.className = o.value === sel.value ? 'on' : '';
+      b.onclick = () => {
+        sel.value = o.value;
+        sync();
+        closePicker();
+        sel.dispatchEvent(new Event('change'));
+      };
+      grid.appendChild(b);
+    });
+    document.getElementById('pickPopup').classList.add('active');
+  }
+  function closePicker(){ document.getElementById('pickPopup').classList.remove('active'); }
 
   // 사용자 입력/외부 데이터를 innerHTML 에 넣을 때는 반드시 이스케이프한다 (XSS 방지)
   function esc(v){
