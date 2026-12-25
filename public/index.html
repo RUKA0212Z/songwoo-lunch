@@ -507,10 +507,11 @@
   /* ---------- 위쪽: 첫 줄은 작은 제목과 버튼, 둘째 줄은 이름 ---------- */
   .app-top{padding-bottom:16px;}
   .app-top .greet{line-height:36px; font-size:13px;}
-  .app-top h1{font-size:23px !important; margin-top:12px; padding-right:96px;}
+  .app-top h1{font-size:23px !important; margin-top:12px; padding-right:112px;}
   @media (max-width:340px){ .app-top h1{font-size:19px !important;} }
   .app-top #reloadBtn, .app-top #guideBtn{position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px); bottom:auto; height:36px; min-height:36px; margin:0; padding:0 14px; border:none; border-radius:999px; background:rgba(255,255,255,.22); color:#fff; font-size:13px; font-weight:700; box-shadow:none;}
   .app-top #reloadBtn{right:16px;}
+  .app-top #reloadBtn, .app-top #guideBtn{width:108px; padding:0; display:flex; align-items:center; justify-content:center; gap:5px; font-size:13px;} /* 두 버튼 크기를 똑같이 */
   .app-top #guideBtn{background:#fff; color:#12636b; font-weight:800; font-size:14px; padding:0 16px; box-shadow:0 4px 12px rgba(0,0,0,.14);} /* 처음 온 사람이 바로 찾게 */
   .app-top #guideBtn{right:16px; top:calc(env(safe-area-inset-top,0px) + 58px); display:flex; align-items:center; gap:5px;} /* 새로고침 바로 밑 */
   .app-top #guideBtn svg{width:16px; height:16px;}
@@ -576,7 +577,7 @@
   <div class="topbar app-top">
     <div class="greet">송우고 급식 예약</div>
     <h1 id="userLabel">오늘의 급식</h1>
-    <button id="reloadBtn" onclick="location.reload()" aria-label="새로고침">새로고침</button>
+    <button id="reloadBtn" onclick="location.reload()" aria-label="새로고침"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M19.5 3v4.5H15"/></svg>새로고침</button>
     <button id="guideBtn" onclick="openGuide()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v13"/></svg>사용법</button>
   </div>
 
