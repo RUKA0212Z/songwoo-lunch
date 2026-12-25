@@ -512,6 +512,11 @@
   #screen-map{background:transparent; padding:6px 16px 0 !important;}
   #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
   #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 372px); min-height:200px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
+  /* ---------- 관리자: 진행 중인 단계는 흐리게 두지 않고 깜빡이는 점으로 알린다 ---------- */
+  .content-area .btn.running:disabled{opacity:1; background:rgba(255,255,255,.75); border:2px solid var(--primary); box-shadow:none; color:#1f7f8a; cursor:default;}
+  .btn.running::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--primary); animation:blink 1.2s ease-in-out infinite;}
+  @keyframes blink{50%{opacity:.25; transform:scale(.7);}}
+  @media (prefers-reduced-motion:reduce){ .btn.running::before{animation:none;} }
 </style>
 </head>
 <body>
@@ -1319,7 +1324,8 @@
     socket.emit('group:leave', { code: myPendingGroup.code, className: me.className, number: me.number });
   }
   function adminOpenReservations(){ socket.emit('admin:openReservations'); }
-  function adminStart(){ socket.emit('admin:start'); }
+  let adminStartClicked = false;
+  function adminStart(){ adminStartClicked = true; socket.emit('admin:start'); }
   async function adminWipe(){
     if(!await ask('모든 데이터를 삭제할까요?', '학생 PIN, 알림 설정, 예약, 모둠, 좌석이 전부 지워져요.', '삭제', true)) return;
     if(!await ask('정말 삭제할까요?', '되돌릴 수 없어요.', '삭제', true)) return;
@@ -1917,6 +1923,14 @@
     if(openBtn){
       openBtn.textContent = state.reservationsOpen ? '예약 받는 중' : '예약 시작';
       openBtn.disabled = state.reservationsOpen;
+      openBtn.classList.toggle('running', state.reservationsOpen);
+    }
+    const startBtn = document.getElementById('startBtn');
+    if(startBtn){
+      startBtn.textContent = state.adminStarted ? '좌석 배정 중' : '좌석 배정 시작';
+      startBtn.disabled = state.adminStarted;
+      startBtn.classList.toggle('running', state.adminStarted);
+      if(adminStartClicked && state.adminStarted){ adminStartClicked = false; showToast('좌석 배정을 시작했어요'); }
     }
   }
 
