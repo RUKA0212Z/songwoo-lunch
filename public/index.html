@@ -485,7 +485,7 @@
   }
   /* ---------- 설계도 좌석지도 ---------- */
   .map-wrap{position:relative;}
-  #screen-map .map-canvas{width:max-content; margin:0 auto; padding-bottom:58px;} /* 버튼에 가린 좌석은 올려서 볼 수 있게 */
+  #screen-map .map-canvas{width:max-content; margin:0 auto;}
   #mapCanvas svg{display:block;}
   .plan-floor{fill:#fffaf5;}
   .plan-wall{fill:none; stroke:#d9c3bb; stroke-width:7; stroke-linecap:round; stroke-linejoin:round;}
@@ -493,7 +493,9 @@
   
   .plan-table{fill:#fff; stroke:#fff; stroke-width:1.5;}
   .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
-  .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} 
+  .plan-name{font-size:21px; font-weight:800; fill:#1f7f8a;}
+  #mapCanvas svg.far .plan-name{font-size:36px;} /* 작게 볼 때도 읽히게 */
+  
   #mapCanvas rect.map-seat{fill:var(--seat-empty); outline:none; box-shadow:none;}
   #mapCanvas rect.map-seat.full{fill:var(--seat-full);}
   #mapCanvas rect.map-seat.pending{fill:var(--seat-pending);}
@@ -503,13 +505,13 @@
   #mapCanvas rect.map-seat.selectable{stroke:var(--primary); stroke-width:2; stroke-dasharray:4 2.5; cursor:pointer;}
   #mapCanvas .seat-no{font-size:7px; font-weight:700; fill:#fff; text-anchor:middle; pointer-events:none;}
   #mapCanvas svg.far .seat-no{display:none;}
-  .map-zoom{position:absolute; right:10px; bottom:10px; display:flex; gap:6px;}
+  .map-zoom{display:flex; justify-content:flex-end; gap:8px; margin-top:10px;}
   .map-zoom button{width:42px; height:42px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.92); color:#1f7f8a; font-size:22px; font-weight:800; box-shadow:0 4px 12px rgba(59,34,38,.16); cursor:pointer;}
   .map-zoom button.all{font-size:13px;}
   /* ---------- 좌석지도 유리 화면 ---------- */
   #screen-map{background:transparent; padding:6px 16px 0 !important;}
   #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
-  #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 330px); min-height:240px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
+  #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 372px); min-height:200px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
 </style>
 </head>
 <body>
@@ -1536,8 +1538,8 @@
   const PLAN_P = [[117,407,37,85,2,4,0],[117,503,37,85,2,4,0],[114,604,40,37,2,2,-9],[122,651,86,37,4,2,-9],[128,705,40,37,2,2,-9],
     [135,749,86,37,4,2,-9],[143,795,86,37,4,2,-9],[150,841,40,37,2,2,-9],[157,885,40,37,2,2,-9]];
   // 좌석은 원래 지도와 같은 크기(26px, 간격 4px)로 그리고, 배치만 설계도 좌표를 늘려서 쓴다
-  const KX = 1.405, KY = 1.75;
-  const PLAN = { x:80 * KX, y:55 * KY, w:470 * KX, h:945 * KY };
+  const KX = 1.405, KY = 2;
+  const PLAN = { x:84 * KX, y:61 * KY, w:459 * KX, h:932 * KY };
   const MAP_MAX = 2;
   let mapScale = 0;
 
@@ -1585,7 +1587,7 @@
     PLAN_TABLES.forEach((t) => {
       const [letter, , , , , cols] = t, b = planBox(t);
       const on = inUse.has(letter);
-      out += `<g class="${on ? '' : 'plan-off'}"><text class="plan-name" x="${b.x}" y="${b.y - 7}">TABLE ${letter}</text>`
+      out += `<g class="${on ? '' : 'plan-off'}"><text class="plan-name" x="${b.x}" y="${b.y - 9}">TABLE ${letter}</text>`
         + `<rect class="plan-table" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14"/>`;
       for(let col = 0; col < cols; col++) for(let row = 0; row < 2; row++){
         const c = planCell(t, col, row);
@@ -1618,7 +1620,7 @@
   // 가장 작게는 급식실 전체가 보이는 크기까지
   function mapMin(){
     const v = mapView();
-    return v.clientWidth ? Math.min(v.clientWidth / PLAN.w, (v.clientHeight - 58) / PLAN.h) : .4;
+    return v.clientWidth ? Math.min(v.clientWidth / PLAN.w, v.clientHeight / PLAN.h) : .4;
   }
   // (cx, cy)는 화면에서 고정할 점. 없으면 가운데
   function setMapScale(next, cx, cy){
@@ -1655,7 +1657,7 @@
     const a = planBox(PLAN_TABLES[0]);
     setMapScale(1);
     mapView().scrollLeft = (a.x - PLAN.x) * mapScale - 20;
-    mapView().scrollTop = (a.y - PLAN.y) * mapScale - 36;
+    mapView().scrollTop = (a.y - PLAN.y) * mapScale - 46;
   }
   function zoomMap(factor){ setMapScale(mapScale * factor); }
   (function(){
