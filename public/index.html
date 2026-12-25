@@ -489,17 +489,17 @@
   #mapCanvas svg{display:block;}
   .plan-wall path{fill:none; stroke:#4a3a3d; stroke-width:5; stroke-linecap:square;}
   .plan-block{fill:#4a3a3d;}
-  .plan-table{fill:#fff; stroke:#e4d6d1; stroke-width:1;}
+  .plan-table{fill:#fff; stroke:#fff; stroke-width:1.5;}
   .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
-  .plan-name{font-size:10px; font-weight:800; fill:#1f7f8a;} .plan-name.off{fill:#8a6a65; font-size:14px;}
-  #mapCanvas rect.map-seat{fill:#c3c6c9; box-shadow:none; outline:none;}
+  .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} .plan-name.off{fill:#8a6a65; font-size:14px;}
+  #mapCanvas rect.map-seat{fill:var(--seat-empty); outline:none; box-shadow:none;}
   #mapCanvas rect.map-seat.full{fill:var(--seat-full);}
   #mapCanvas rect.map-seat.pending{fill:var(--seat-pending);}
   #mapCanvas rect.map-seat.held{fill:var(--seat-held);}
-  #mapCanvas rect.map-seat.mine, #mapCanvas rect.map-seat.mine-held{fill:var(--seat-mine); stroke:#1f7a2e; stroke-width:1.2;}
-  #mapCanvas rect.map-seat.selectable{fill:#e3f6f8; stroke:var(--primary); stroke-width:1; stroke-dasharray:2.5 1.5; cursor:pointer;}
-  #mapCanvas .seat-no{font-size:6.5px; font-weight:800; fill:#fff; text-anchor:middle; pointer-events:none;}
-  #mapCanvas rect.selectable + .seat-no{fill:#1f7f8a;}
+  #mapCanvas rect.map-seat.mine-held{fill:var(--seat-mine); opacity:.6;}
+  #mapCanvas rect.map-seat.mine{fill:var(--seat-mine); stroke:var(--seat-mine); stroke-width:2;}
+  #mapCanvas rect.map-seat.selectable{stroke:var(--primary); stroke-width:2; stroke-dasharray:4 2.5; cursor:pointer;}
+  #mapCanvas .seat-no{font-size:7px; font-weight:700; fill:#fff; text-anchor:middle; pointer-events:none;}
   #mapCanvas svg.far .seat-no{display:none;}
   .map-zoom{position:absolute; right:10px; bottom:10px; display:flex; gap:6px;}
   .map-zoom button{width:42px; height:42px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.92); color:#1f7f8a; font-size:22px; font-weight:800; box-shadow:0 4px 12px rgba(59,34,38,.16); cursor:pointer;}
@@ -1533,16 +1533,20 @@
   // 왼쪽 P 구역은 예약 좌석이 아니라 위치를 알아보기 위한 그림. [x, y, 너비, 높이, 가로, 세로, 기울기]
   const PLAN_P = [[117,407,37,85,2,4,0],[117,503,37,85,2,4,0],[114,604,40,37,2,2,-9],[122,651,86,37,4,2,-9],[128,705,40,37,2,2,-9],
     [135,749,86,37,4,2,-9],[143,795,86,37,4,2,-9],[150,841,40,37,2,2,-9],[157,885,40,37,2,2,-9]];
-  const PLAN = { x:80, y:55, w:470, h:945 };
-  const MAP_MAX = 3;
+  // 좌석은 원래 지도와 같은 크기(26px, 간격 4px)로 그리고, 배치만 설계도 좌표를 늘려서 쓴다
+  const KX = 1.405, KY = 1.75;
+  const PLAN = { x:80 * KX, y:55 * KY, w:470 * KX, h:945 * KY };
+  const MAP_MAX = 2;
   let mapScale = 0;
 
-  // 테이블 안 (col,row) 칸의 위치. 두 칸(2x2 테이블)마다 조금 더 띄운다
-  function planCell(x, y, w, h, cols, col, row){
-    const pairs = cols / 2, pairGap = 5, gap = 1.5;
-    const cw = (w - 4 - (pairs - 1) * pairGap - pairs * gap) / cols;
-    const ch = (h - 4 - gap) / 2;
-    return { x: x + 2 + col * (cw + gap) + Math.floor(col / 2) * (pairGap - gap), y: y + 2 + row * (ch + gap), w: cw, h: ch };
+  // 테이블 상자의 위치와 크기. 설계도처럼 오른쪽 끝을 맞춘다
+  function planBox([, x, y, w, , cols]){
+    const width = cols * 30 - 4 + 14;
+    return { x: (x + w) * KX - width, y: y * KY, w: width, h: 70 };
+  }
+  function planCell(t, col, row){
+    const b = planBox(t);
+    return { x: b.x + 7 + col * 30, y: b.y + 7 + row * 30, w: 26, h: 26 };
   }
 
   function buildSeatMap(state, mine){
@@ -1559,9 +1563,9 @@
       if(s.status === 'held') return myHeld.includes(s.id) ? 'mine-held' : 'held';
       return canPick ? 'selectable' : '';
     }
-    const rect = (c, extra) => `<rect x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" width="${c.w.toFixed(1)}" height="${c.h.toFixed(1)}" rx="2.5"${extra || ''}/>`;
+    const rect = (c, extra) => `<rect x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" width="${c.w.toFixed(1)}" height="${c.h.toFixed(1)}" rx="${extra ? 6 : 3}"${extra || ''}/>`;
 
-    let out = '<g class="plan-wall"><path d="M95 67H539M536 67L534 984M537 984H474M376 987H156M158 987L90 557V119M178 397L181 577"/></g>'
+    let out = `<g transform="scale(${KX} ${KY})"><g class="plan-wall"><path d="M95 67H539M536 67L534 984M537 984H474M376 987H156M158 987L90 557V119M178 397L181 577"/></g>`
       + '<rect class="plan-block" x="90" y="119" width="90" height="278"/>';
     PLAN_P.forEach(([x, y, w, h, cx, cy, deg]) => {
       let cells = '';
@@ -1569,14 +1573,15 @@
         cells += rect({ x: x + 2 + c * (w - 4) / cx + .8, y: y + 2 + r * (h - 4) / cy + .8, w: (w - 4) / cx - 1.6, h: (h - 4) / cy - 1.6 });
       out += `<g class="plan-off" transform="rotate(${deg} ${x + w / 2} ${y + h / 2})"><rect class="plan-table" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>${cells}</g>`;
     });
-    out += '<text class="plan-name off" x="203" y="950">P</text>';
+    out += '<text class="plan-name off" x="203" y="950">P</text></g>';
 
-    PLAN_TABLES.forEach(([letter, x, y, w, h, cols]) => {
+    PLAN_TABLES.forEach((t) => {
+      const [letter, , , , , cols] = t, b = planBox(t);
       const on = inUse.has(letter);
-      out += `<g class="${on ? '' : 'plan-off'}"><text class="plan-name" x="${x + w}" y="${y - 4}" text-anchor="end">TABLE ${letter}</text>`
-        + `<rect class="plan-table" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+      out += `<g class="${on ? '' : 'plan-off'}"><text class="plan-name" x="${b.x}" y="${b.y - 7}">TABLE ${letter}</text>`
+        + `<rect class="plan-table" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14"/>`;
       for(let col = 0; col < cols; col++) for(let row = 0; row < 2; row++){
-        const c = planCell(x, y, w, h, cols, col, row);
+        const c = planCell(t, col, row);
         const id = `${letter}${col * 2 + row + 1}`;
         const seat = byId.get(id);
         if(!seat){ out += rect(c); continue; }
@@ -1597,7 +1602,7 @@
       const el = e.target.closest('[data-id]');
       if(!el || !canPick || byId.get(el.dataset.id).status !== 'empty') return;
       // 작게 보일 때는 잘못 누르기 쉬우니 먼저 확대한다
-      if(mapScale < 1.3){ focusSeat(el.dataset.id, 1.8); return; }
+      if(mapScale < .8){ focusSeat(el.dataset.id, 1.2); return; }
       pickSeat(el.dataset.id);
     };
   }
@@ -1618,7 +1623,7 @@
     const px = (v.scrollLeft + cx - svg.parentNode.offsetLeft) / old, py = (v.scrollTop + cy) / old;
     svg.style.width = (PLAN.w * mapScale) + 'px';
     svg.style.height = (PLAN.h * mapScale) + 'px';
-    svg.classList.toggle('far', mapScale < 1);
+    svg.classList.toggle('far', mapScale < .7);
     v.scrollLeft = px * mapScale - cx;
     v.scrollTop = py * mapScale - cy;
   }
@@ -1631,16 +1636,19 @@
   function focusSeat(id, scale){
     const t = PLAN_TABLES.find(t => id.startsWith(t[0]));
     const n = parseInt(id.slice(1), 10) - 1;
-    const c = planCell(t[1], t[2], t[3], t[4], t[5], Math.floor(n / 2), n % 2);
+    const c = planCell(t, Math.floor(n / 2), n % 2);
     centerOn(c.x + c.w / 2, c.y + c.h / 2, scale);
   }
   // 지도를 열면 내 자리가 있으면 거기로, 없으면 지금 쓰는 테이블 쪽으로
   function focusMap(){
     const mine = findMine();
     const seat = mine && [mine.seatIds, mine.pendingSeatIds, mine.heldSeatIds].find(a => a && a.length);
-    if(seat) return focusSeat(seat[0], 1.8);
-    centerOn(390, 0, mapView().clientWidth / 280);
-    mapView().scrollTop = 0;
+    if(seat) return focusSeat(seat[0], 1.2);
+    // 원래 지도처럼 A1 이 왼쪽 위에 보이게
+    const a = planBox(PLAN_TABLES[0]);
+    setMapScale(1);
+    mapView().scrollLeft = (a.x - PLAN.x) * mapScale - 20;
+    mapView().scrollTop = (a.y - PLAN.y) * mapScale - 36;
   }
   function zoomMap(factor){ setMapScale(mapScale * factor); }
   (function(){
