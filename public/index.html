@@ -490,7 +490,7 @@
   .plan-floor{fill:#fffaf5;}
   .plan-wall{fill:none; stroke:#d9c3bb; stroke-width:7; stroke-linecap:round; stroke-linejoin:round;}
   .plan-block{fill:#d9c3bb;}
-  .plan-door{font-size:40px; font-weight:800; fill:#1f7f8a; text-anchor:middle;}
+  
   .plan-table{fill:#fff; stroke:#fff; stroke-width:1.5;}
   .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
   .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} 
@@ -1567,11 +1567,11 @@
     }
     const rect = (c, extra) => `<rect x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" width="${c.w.toFixed(1)}" height="${c.h.toFixed(1)}" rx="${extra ? 6 : 3}"${extra || ''}/>`;
 
-    // 방 바닥, 벽(아래는 트여 있음), 벽으로 막혀 갈 수 없는 곳
+    // 방 바닥, 벽(왼쪽 위는 입구, 아래는 출구로 트여 있음), 벽으로 막혀 갈 수 없는 곳
     let out = `<g transform="scale(${KX} ${KY})">`
       + '<path class="plan-floor" d="M110 67H518Q537 67 537 86L534.2 968Q534 987 515 987H176Q160 987 157 971L92 572Q90 560 90 548V86Q90 67 110 67Z"/>'
       + '<rect class="plan-block" x="90" y="135" width="90" height="262" rx="14"/>'
-      + '<path class="plan-wall" d="M474 987H515Q534 987 534.2 968L537 86Q537 67 518 67H170M104 67Q90 70 90 86V548Q90 560 92 572L157 971Q160 987 176 987H376M178 397L181 577"/>';
+      + '<path class="plan-wall" d="M474 987H515Q534 987 534.2 968L537 86Q537 67 518 67H110Q90 67 90 80M90 130V548Q90 560 92 572L157 971Q160 987 176 987H376M178 397L181 577"/>';
     out += '</g>'; // 늘려 그리는 건 벽까지. 좌석은 찌그러지지 않게 제 크기로 그린다
     const tilt = -Math.atan(Math.tan(9 * Math.PI / 180) * KX / KY) * 180 / Math.PI; // 늘어난 왼쪽 벽과 나란하게
     PLAN_P.forEach(([x, y, w, h, cx, cy, deg]) => {
@@ -1581,7 +1581,6 @@
         cells += rect({ x: mx - tw / 2 + 5 + c * 28, y: my - th / 2 + 5 + r * 28, w: 24, h: 24 });
       out += `<g class="plan-off" transform="rotate(${deg ? tilt.toFixed(2) : 0} ${mx} ${my})"><rect class="plan-table" x="${mx - tw / 2}" y="${my - th / 2}" width="${tw}" height="${th}" rx="12"/>${cells}</g>`;
     });
-    out += `<text class="plan-door" x="${135 * KX}" y="${108 * KY}">입구</text><text class="plan-door" x="${425 * KX}" y="${962 * KY}">출구</text>`;
 
     PLAN_TABLES.forEach((t) => {
       const [letter, , , , , cols] = t, b = planBox(t);
