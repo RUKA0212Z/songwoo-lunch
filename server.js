@@ -204,7 +204,7 @@ function cleanSubscription(v) {
 // 학교 코드 없이 신원을 지키기 위한 장치: 먼저 등록한 사람이 PIN 을 정하고, 이후 새 기기에서는 PIN 으로 로그인한다.
 // DATABASE_URL 이 있으면 재시작해도 남고, 없으면 메모리에만 있다. PIN 은 해시만 갖고 있다.
 const MAX_PIN_FAILS = 5;
-const PIN_LOCK_MS = 10 * 60 * 1000;
+const PIN_LOCK_MS = 3 * 60 * 1000;
 const MAX_DEVICES = 5;
 const accounts = new Map(); // "반:번호" -> { name, salt, pinHash, tokens: [sha256], fails, lockedUntil }
 
