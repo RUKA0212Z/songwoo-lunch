@@ -59,7 +59,7 @@
 
   #loginScreen{
     position:absolute; inset:0; z-index:100;
-    background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%);
+    background:var(--primary);
     display:flex; overflow-y:auto;
     padding:24px;
   }
@@ -128,7 +128,7 @@
   #mealPopup.active, #notifPopup.active{display:flex;}
   #notifPopup{z-index:160;} /* 사용 방법 창(150) 위에 뜬다 */
   .meal-box{width:100%; max-height:100%; display:flex; flex-direction:column; background:var(--card); border-radius:var(--radius-lg); overflow:hidden;}
-  .meal-head{flex-shrink:0; padding:24px; background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%); color:#fff;}
+  .meal-head{flex-shrink:0; padding:24px; background:var(--primary); color:#fff;}
   .meal-head span{font-size:13px; font-weight:700;}
   .meal-head h3{font-size:24px; font-weight:800; margin-top:4px;}
   #mealPopupList, #notifList{overflow-y:auto; padding:8px 24px 4px;}
@@ -141,10 +141,10 @@
   .topbar{
     flex-shrink:0;
     padding:calc(env(safe-area-inset-top,0px) + 12px) 22px 18px;
-    background:linear-gradient(150deg, var(--primary) 0%, var(--primary-deep) 100%);
+    background:var(--primary);
     color:#fff; position:relative;
   }
-  .topbar .greet{font-size:12px; color:#ffd9d3; letter-spacing:.3px; font-weight:500;}
+  .topbar .greet{font-size:12px; color:#fff; letter-spacing:.3px; font-weight:500;}
   .app-top{min-height:calc(env(safe-area-inset-top,0px) + 108px);}
   /* 처음 쓰는 사람이 바로 찾도록 흰색 책 모양으로. 왼쪽 띠가 책등이다 */
   #guideBtn{position:absolute; right:16px; bottom:12px; display:flex; align-items:center; gap:6px; min-height:44px; padding:0 14px 0 16px; border:none; border-left:6px solid #1f7f8c; border-radius:4px 12px 12px 4px; background:#fff; color:#1f7f8c; font-size:14px; font-weight:800; cursor:pointer; box-shadow:3px 3px 0 rgba(0,0,0,.12);}
@@ -424,28 +424,7 @@
   @supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
     .navbar{background:rgba(255,255,255,.6); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);}
   }
-  /* ---------- 유리 화면: 색 덩어리 배경 위에 유리 카드 ---------- */
-  /* 진한 색 덩어리. 흐림 필터 대신 그라데이션이라 가볍다 */
-  .content-area{background:transparent; z-index:1;}
-  #bgFx{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0;}
-  #bgFx::before{content:""; position:absolute; inset:-15%;
-    background:
-      radial-gradient(circle 250px at 18% 16%, #39b7c3 0 30%, transparent 100%),
-      radial-gradient(circle 230px at 86% 28%, #9ef0a8 0 34%, transparent 100%),
-      radial-gradient(circle 250px at 16% 76%, #ffc3ad 0 34%, transparent 100%),
-      radial-gradient(circle 200px at 84% 68%, #8fdde6 0 30%, transparent 100%);
-    animation:drift 14s ease-in-out infinite alternate;}
-  @keyframes drift{to{transform:translate(9%,6%) scale(1.12);}}
-  @media (prefers-reduced-motion:reduce){ #bgFx::before{animation:none;} }
-  .app-top{background:transparent !important; position:relative; z-index:1;}
-  .app-top .greet{color:#1f7f8a !important; opacity:1 !important; font-weight:700;}
-  .app-top h1{color:var(--ink) !important;}
-  #reloadBtn{background:rgba(255,255,255,.55); color:#1f7f8a;}
-  .content-area .card, .content-area .hero-card{background:linear-gradient(145deg,rgba(255,255,255,.68),rgba(255,255,255,.34)); -webkit-backdrop-filter:blur(22px) saturate(170%); backdrop-filter:blur(22px) saturate(170%); border:1px solid rgba(255,255,255,.8); border-radius:26px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff;}
-  .content-area .btn-primary{background:linear-gradient(135deg,#39b7c3,#4fcbb4); box-shadow:0 8px 20px rgba(57,183,195,.4), inset 0 1px 0 rgba(255,255,255,.5);}
-  .content-area .btn-outline{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.9);}
-  /* 색 위에서도 글씨가 읽히게 진하게 */
-  .app-top .greet{color:#12474e !important;}
+  /* 색 있는 바탕 위의 메뉴와 안내 글씨는 조금 진하게 */
   .content-area .hero-sub, .content-area .hero-unit, .content-area .menu-date{color:#8a6a65;}
   .nav-item{color:#a88a84;} .nav-item.active{color:#1f7f8a;}
   /* 위쪽 이름 */
@@ -487,7 +466,7 @@
   .map-wrap{position:relative;}
   #screen-map .map-canvas{width:max-content; margin:0 auto;}
   #mapCanvas svg{display:block;}
-  .plan-floor{fill:#fffaf5;}
+  .plan-floor{fill:#fff7f0;}
   .plan-wall{fill:none; stroke:#d9c3bb; stroke-width:7; stroke-linecap:round; stroke-linejoin:round;}
   .plan-block{fill:#d9c3bb;}
   
@@ -508,10 +487,10 @@
   .map-zoom{display:flex; justify-content:flex-end; gap:8px; margin-top:10px;}
   .map-zoom button{width:42px; height:42px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.92); color:#1f7f8a; font-size:22px; font-weight:800; box-shadow:0 4px 12px rgba(59,34,38,.16); cursor:pointer;}
   .map-zoom button.all{font-size:13px;}
-  /* ---------- 좌석지도 유리 화면 ---------- */
-  #screen-map{background:transparent; padding:6px 16px 0 !important;}
-  #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
-  #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 372px); min-height:200px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
+  /* 좌석지도: 흰 상자 */
+  #screen-map{padding:14px 16px 0 !important;}
+  #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:var(--radius-lg); justify-content:center; background:#fff; box-shadow:0 4px 14px rgba(230,68,79,.06);}
+  #screen-map .map-viewport{background:#fff; border:none; border-radius:var(--radius-lg); height:480px; height:calc(100dvh - 380px); min-height:200px; box-shadow:0 4px 14px rgba(230,68,79,.06);}
   /* ---------- 반/번호 고르기 창 ---------- */
   .pick{width:100%; min-width:0; min-height:48px; margin-top:8px; padding:13px 30px 13px 13px; border-radius:12px; border:1.5px solid var(--line); background:#fffaf6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%231f7f8a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; font:inherit; font-size:14.5px; color:var(--ink); text-align:left; cursor:pointer;}
   .two-col > .pick, .login-row > .pick{flex:1;}
@@ -528,7 +507,6 @@
 </head>
 <body>
 <div id="app">
-  <div id="bgFx" aria-hidden="true"></div>
 
   <div id="intro">
     <div class="topbar">
