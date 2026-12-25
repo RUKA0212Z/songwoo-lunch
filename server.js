@@ -824,6 +824,7 @@ io.on('connection', (socket) => {
     if (passwordMatches(password)) {
       socket.data.isAdmin = true;
       socket.emit('admin:loginResult', { success: true, token: issueAdminToken() });
+      sendState(); // 관리자 화면은 로그인한 뒤부터 상태를 듣는다
     } else {
       socket.emit('admin:loginResult', { success: false });
     }
@@ -834,19 +835,17 @@ io.on('connection', (socket) => {
     if (tokenValid(token)) {
       socket.data.isAdmin = true;
       socket.emit('admin:loginResult', { success: true, token, resumed: true });
+      sendState();
     } else {
       socket.emit('admin:loginResult', { success: false, resumed: true });
     }
   });
 
   // 새로 접속한 사람에게만 지금 상태를 보낸다
-  if (socket.handshake.auth && socket.handshake.auth.gz === true) {
-    socket.join('gz');
-    socket.emit('state:gz', packState());
-  } else {
-    socket.join('plain');
-    socket.emit('state', stateSnapshot());
-  }
+  const gz = !!(socket.handshake.auth && socket.handshake.auth.gz === true);
+  const sendState = () => gz ? socket.emit('state:gz', packState()) : socket.emit('state', stateSnapshot());
+  socket.join(gz ? 'gz' : 'plain');
+  sendState();
 
   safeOn('reserve:solo', () => {
     const user = authed('reserve:error');
