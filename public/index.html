@@ -297,27 +297,6 @@
     border-bottom:1px solid var(--line);
   }
   .map-canvas{ position:relative; }
-  .map-row-label{
-    position:absolute; font-size:12px; font-weight:800; color:var(--primary-deep);
-  }
-  .map-table-row{
-    position:absolute; background:#fff; border:1.5px solid var(--line);
-    border-radius:10px; padding:7px; box-shadow:0 2px 8px rgba(230,68,79,.05);
-  }
-  .seat-grid2{ display:grid; grid-auto-flow:column; grid-template-rows:repeat(2,1fr); gap:4px; }
-  .map-seat{
-    width:26px; height:26px; border-radius:6px; background:var(--seat-empty);
-    display:flex; align-items:center; justify-content:center;
-    font-size:7px; font-weight:700; color:#fff;
-  }
-  .map-seat.full{background:var(--seat-full);}
-  .map-seat.pending{background:var(--seat-pending);}
-  .map-seat.held{background:var(--seat-held);}
-  .map-seat.mine-held{background:var(--seat-mine); opacity:.6;}
-  .map-seat.selectable{cursor:pointer; outline:2px dashed var(--primary); outline-offset:1px;}
-  .map-seat.mine{background:var(--seat-mine); box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--seat-mine);}
-  .map-small-table{ position:absolute; background:#fff; border:1.5px solid var(--line); border-radius:8px; padding:4px; }
-  .seat-grid-small{ display:grid; gap:3px; }
   .map-legend{ display:flex; gap:14px; padding:14px 20px; font-size:11.5px; color:var(--sub); font-weight:600; flex-wrap:wrap; }
   .map-legend span{ display:flex; align-items:center; gap:6px; }
   .map-legend .dot{width:10px; height:10px; border-radius:4px; display:inline-block;}
@@ -504,12 +483,31 @@
     .seg button.on, #tutTabs button.on{background:transparent; box-shadow:none;}
     @media (prefers-reduced-motion:reduce){ .seg::before, #tutTabs::before{transition:none;} }
   }
+  /* ---------- 설계도 좌석지도 ---------- */
+  .map-wrap{position:relative;}
+  #screen-map .map-canvas{width:max-content; margin:0 auto; padding-bottom:58px;} /* 버튼에 가린 좌석은 올려서 볼 수 있게 */
+  #mapCanvas svg{display:block;}
+  .plan-wall path{fill:none; stroke:#4a3a3d; stroke-width:5; stroke-linecap:square;}
+  .plan-block{fill:#4a3a3d;}
+  .plan-table{fill:#fff; stroke:#e4d6d1; stroke-width:1;}
+  .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
+  .plan-name{font-size:10px; font-weight:800; fill:#1f7f8a;} .plan-name.off{fill:#8a6a65; font-size:14px;}
+  #mapCanvas rect.map-seat{fill:#c3c6c9; box-shadow:none; outline:none;}
+  #mapCanvas rect.map-seat.full{fill:var(--seat-full);}
+  #mapCanvas rect.map-seat.pending{fill:var(--seat-pending);}
+  #mapCanvas rect.map-seat.held{fill:var(--seat-held);}
+  #mapCanvas rect.map-seat.mine, #mapCanvas rect.map-seat.mine-held{fill:var(--seat-mine); stroke:#1f7a2e; stroke-width:1.2;}
+  #mapCanvas rect.map-seat.selectable{fill:#e3f6f8; stroke:var(--primary); stroke-width:1; stroke-dasharray:2.5 1.5; cursor:pointer;}
+  #mapCanvas .seat-no{font-size:6.5px; font-weight:800; fill:#fff; text-anchor:middle; pointer-events:none;}
+  #mapCanvas rect.selectable + .seat-no{fill:#1f7f8a;}
+  #mapCanvas svg.far .seat-no{display:none;}
+  .map-zoom{position:absolute; right:10px; bottom:10px; display:flex; gap:6px;}
+  .map-zoom button{width:42px; height:42px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.92); color:#1f7f8a; font-size:22px; font-weight:800; box-shadow:0 4px 12px rgba(59,34,38,.16); cursor:pointer;}
+  .map-zoom button.all{font-size:13px;}
   /* ---------- 좌석지도 유리 화면 ---------- */
   #screen-map{background:transparent; padding:6px 16px 0 !important;}
   #screen-map .map-legend{margin-bottom:12px; padding:14px 18px; border-radius:22px; justify-content:center; background:rgba(255,255,255,.72); border:1px solid rgba(255,255,255,.85); -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%); box-shadow:0 8px 24px rgba(59,34,38,.08); color:#6d5a5d;}
   #screen-map .map-viewport{background:rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.85); border-radius:26px; height:480px; height:calc(100dvh - 330px); min-height:240px; box-shadow:0 10px 30px rgba(59,34,38,.09), inset 0 1px 0 #fff; -webkit-backdrop-filter:blur(20px) saturate(170%); backdrop-filter:blur(20px) saturate(170%);}
-  #screen-map .map-row-label{color:#1f7f8a;}
-  #screen-map .map-table-row{border-color:rgba(255,255,255,.95); border-radius:14px; box-shadow:0 6px 16px rgba(59,34,38,.08);}
 </style>
 </head>
 <body>
@@ -680,8 +678,15 @@
         <span><i class="dot" style="background:var(--seat-pending);"></i>인증 대기중</span>
         <span><i class="dot" style="background:var(--seat-held);"></i>자리예약됨</span>
       </div>
-      <div class="map-viewport">
-        <div class="map-canvas" id="mapCanvas"></div>
+      <div class="map-wrap">
+        <div class="map-viewport">
+          <div class="map-canvas" id="mapCanvas"></div>
+        </div>
+        <div class="map-zoom">
+          <button type="button" onclick="zoomMap(1.4)" aria-label="확대">+</button>
+          <button type="button" onclick="zoomMap(1/1.4)" aria-label="축소">−</button>
+          <button type="button" class="all" onclick="setMapScale(0)">전체</button>
+        </div>
       </div>
     </div>
 
@@ -1163,6 +1168,7 @@
     document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
     el.classList.add('active');
     moveNavDot(true);
+    if(id === 'screen-map') focusMap();
   }
   function moveNavDot(animate){
     const nav = document.querySelector('.navbar'), dot = document.getElementById('navDot');
@@ -1519,14 +1525,31 @@
     }, 500);
   }
 
+  // 급식실 설계도 좌표. [테이블, x, y, 너비, 높이, 가로 칸 수]
+  const PLAN_TABLES = [
+    ['A',303,124,219,37,10],['B',301,178,221,37,10],['C',301,232,221,38,10],['D',301,284,221,37,10],['E',301,337,221,37,10],['F',299,391,223,37,10],
+    ['G',258,445,264,38,12],['H',258,499,264,37,12],['I',258,553,264,38,12],['J',258,607,264,37,12],['K',258,661,264,38,12],
+    ['L',301,714,220,37,10],['M',301,767,219,38,10],['N',301,821,219,38,10],['O',301,875,219,38,10]];
+  // 왼쪽 P 구역은 예약 좌석이 아니라 위치를 알아보기 위한 그림. [x, y, 너비, 높이, 가로, 세로, 기울기]
+  const PLAN_P = [[117,407,37,85,2,4,0],[117,503,37,85,2,4,0],[114,604,40,37,2,2,-9],[122,651,86,37,4,2,-9],[128,705,40,37,2,2,-9],
+    [135,749,86,37,4,2,-9],[143,795,86,37,4,2,-9],[150,841,40,37,2,2,-9],[157,885,40,37,2,2,-9]];
+  const PLAN = { x:80, y:55, w:470, h:945 };
+  const MAP_MAX = 3;
+  let mapScale = 0;
+
+  // 테이블 안 (col,row) 칸의 위치. 두 칸(2x2 테이블)마다 조금 더 띄운다
+  function planCell(x, y, w, h, cols, col, row){
+    const pairs = cols / 2, pairGap = 5, gap = 1.5;
+    const cw = (w - 4 - (pairs - 1) * pairGap - pairs * gap) / cols;
+    const ch = (h - 4 - gap) / 2;
+    return { x: x + 2 + col * (cw + gap) + Math.floor(col / 2) * (pairGap - gap), y: y + 2 + row * (ch + gap), w: cw, h: ch };
+  }
+
   function buildSeatMap(state, mine){
     const container = document.getElementById('mapCanvas');
     if(!container) return;
-    container.innerHTML = '';
-
-    const byTable = {};
-    state.seats.forEach(s => (byTable[s.tableId] ||= []).push(s));
-
+    const byId = new Map(state.seats.map(s => [s.id, s]));
+    const inUse = new Set(state.seats.map(s => s.tableId));
     const mineSeats = mine ? mine.seatIds : [];
     const myHeld = mine ? (mine.heldSeatIds || []) : [];
     const canPick = !!mine && mine.canSelect && isLeader(mine);
@@ -1536,57 +1559,106 @@
       if(s.status === 'held') return myHeld.includes(s.id) ? 'mine-held' : 'held';
       return canPick ? 'selectable' : '';
     }
-    function makeSeatEl(s, size){
-      const el = document.createElement('div');
-      el.className = `map-seat ${seatClass(s)}`;
-      if(size){ el.style.width = size+'px'; el.style.height = size+'px'; el.style.fontSize = '6.5px'; }
-      el.textContent = s.id;
-      if(canPick && s.status === 'empty') el.onclick = () => pickSeat(s.id);
-      return el;
-    }
+    const rect = (c, extra) => `<rect x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" width="${c.w.toFixed(1)}" height="${c.h.toFixed(1)}" rx="2.5"${extra || ''}/>`;
 
-    const standardRows = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O'];
-    const cellSize = 26, cellGap = 4;
-    const rowX = 20;
-    let y = 16;
+    let out = '<g class="plan-wall"><path d="M95 67H539M536 67L534 984M537 984H474M376 987H156M158 987L90 557V119M178 397L181 577"/></g>'
+      + '<rect class="plan-block" x="90" y="119" width="90" height="278"/>';
+    PLAN_P.forEach(([x, y, w, h, cx, cy, deg]) => {
+      let cells = '';
+      for(let c = 0; c < cx; c++) for(let r = 0; r < cy; r++)
+        cells += rect({ x: x + 2 + c * (w - 4) / cx + .8, y: y + 2 + r * (h - 4) / cy + .8, w: (w - 4) / cx - 1.6, h: (h - 4) / cy - 1.6 });
+      out += `<g class="plan-off" transform="rotate(${deg} ${x + w / 2} ${y + h / 2})"><rect class="plan-table" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>${cells}</g>`;
+    });
+    out += '<text class="plan-name off" x="203" y="950">P</text>';
 
-    standardRows.forEach(letter => {
-      const list = byTable[letter] || [];
-      if(!list.length) return;
-      const cols = Math.ceil(list.length / 2);
-      const tableW = cols*cellSize + (cols-1)*cellGap + 14;
-      const tableH = 2*cellSize + cellGap + 14;
-
-      const label = document.createElement('div');
-      label.className = 'map-row-label';
-      label.style.left = rowX+'px';
-      label.style.top = y+'px';
-      label.textContent = `TABLE ${letter}`;
-      container.appendChild(label);
-      y += 20;
-
-      const box = document.createElement('div');
-      box.className = 'map-table-row';
-      box.style.left = rowX+'px';
-      box.style.top = y+'px';
-      box.style.width = tableW+'px';
-      box.style.height = tableH+'px';
-
-      const grid = document.createElement('div');
-      grid.className = 'seat-grid2';
-      grid.style.gridTemplateColumns = `repeat(${cols}, ${cellSize}px)`;
-      list.forEach(s => grid.appendChild(makeSeatEl(s)));
-      box.appendChild(grid);
-      container.appendChild(box);
-
-      y += tableH + 24;
+    PLAN_TABLES.forEach(([letter, x, y, w, h, cols]) => {
+      const on = inUse.has(letter);
+      out += `<g class="${on ? '' : 'plan-off'}"><text class="plan-name" x="${x + w}" y="${y - 4}" text-anchor="end">TABLE ${letter}</text>`
+        + `<rect class="plan-table" x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+      for(let col = 0; col < cols; col++) for(let row = 0; row < 2; row++){
+        const c = planCell(x, y, w, h, cols, col, row);
+        const id = `${letter}${col * 2 + row + 1}`;
+        const seat = byId.get(id);
+        if(!seat){ out += rect(c); continue; }
+        out += rect(c, ` class="map-seat ${seatClass(seat)}" data-id="${esc(id)}"`)
+          + `<text class="seat-no" x="${(c.x + c.w / 2).toFixed(1)}" y="${(c.y + c.h / 2 + 2.3).toFixed(1)}">${esc(id)}</text>`;
+      }
+      out += '</g>';
     });
 
-    const totalRowsHeight = y;
-
-    container.style.width = (rowX + 380) + 'px';
-    container.style.height = (totalRowsHeight + 40) + 'px';
+    let svg = container.querySelector('svg');
+    if(!svg){
+      container.innerHTML = `<svg viewBox="${PLAN.x} ${PLAN.y} ${PLAN.w} ${PLAN.h}" role="img" aria-label="급식실 좌석 배치도"></svg>`;
+      svg = container.querySelector('svg');
+      setMapScale(mapScale || 1);
+    }
+    svg.innerHTML = out;
+    svg.onclick = (e) => {
+      const el = e.target.closest('[data-id]');
+      if(!el || !canPick || byId.get(el.dataset.id).status !== 'empty') return;
+      // 작게 보일 때는 잘못 누르기 쉬우니 먼저 확대한다
+      if(mapScale < 1.3){ focusSeat(el.dataset.id, 1.8); return; }
+      pickSeat(el.dataset.id);
+    };
   }
+
+  const mapView = () => document.querySelector('#screen-map .map-viewport');
+  // 가장 작게는 급식실 전체가 보이는 크기까지
+  function mapMin(){
+    const v = mapView();
+    return v.clientWidth ? Math.min(v.clientWidth / PLAN.w, (v.clientHeight - 58) / PLAN.h) : .4;
+  }
+  // (cx, cy)는 화면에서 고정할 점. 없으면 가운데
+  function setMapScale(next, cx, cy){
+    const v = mapView(), svg = v.querySelector('svg');
+    const old = mapScale || next;
+    mapScale = Math.min(MAP_MAX, Math.max(mapMin(), next));
+    if(!svg) return;
+    if(cx === undefined){ cx = v.clientWidth / 2; cy = v.clientHeight / 2; }
+    const px = (v.scrollLeft + cx - svg.parentNode.offsetLeft) / old, py = (v.scrollTop + cy) / old;
+    svg.style.width = (PLAN.w * mapScale) + 'px';
+    svg.style.height = (PLAN.h * mapScale) + 'px';
+    svg.classList.toggle('far', mapScale < 1);
+    v.scrollLeft = px * mapScale - cx;
+    v.scrollTop = py * mapScale - cy;
+  }
+  function centerOn(x, y, scale){
+    const v = mapView();
+    setMapScale(scale);
+    v.scrollLeft = (x - PLAN.x) * mapScale - v.clientWidth / 2;
+    v.scrollTop = (y - PLAN.y) * mapScale - v.clientHeight / 2;
+  }
+  function focusSeat(id, scale){
+    const t = PLAN_TABLES.find(t => id.startsWith(t[0]));
+    const n = parseInt(id.slice(1), 10) - 1;
+    const c = planCell(t[1], t[2], t[3], t[4], t[5], Math.floor(n / 2), n % 2);
+    centerOn(c.x + c.w / 2, c.y + c.h / 2, scale);
+  }
+  // 지도를 열면 내 자리가 있으면 거기로, 없으면 지금 쓰는 테이블 쪽으로
+  function focusMap(){
+    const mine = findMine();
+    const seat = mine && [mine.seatIds, mine.pendingSeatIds, mine.heldSeatIds].find(a => a && a.length);
+    if(seat) return focusSeat(seat[0], 1.8);
+    centerOn(390, 0, mapView().clientWidth / 280);
+    mapView().scrollTop = 0;
+  }
+  function zoomMap(factor){ setMapScale(mapScale * factor); }
+  (function(){
+    const v = mapView();
+    let start = null;
+    const info = (e) => {
+      const [a, b] = e.touches, r = v.getBoundingClientRect();
+      return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top };
+    };
+    v.addEventListener('touchstart', (e) => { if(e.touches.length === 2) start = { d: info(e).d, scale: mapScale }; }, { passive:true });
+    v.addEventListener('touchmove', (e) => {
+      if(!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const now = info(e);
+      setMapScale(start.scale * now.d / start.d, now.x, now.y);
+    }, { passive:false });
+    v.addEventListener('touchend', (e) => { if(e.touches.length < 2) start = null; });
+  })();
 
   let turnBuzzed = false;
   function buzzTurn(){
