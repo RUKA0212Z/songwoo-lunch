@@ -487,8 +487,10 @@
   .map-wrap{position:relative;}
   #screen-map .map-canvas{width:max-content; margin:0 auto; padding-bottom:58px;} /* 버튼에 가린 좌석은 올려서 볼 수 있게 */
   #mapCanvas svg{display:block;}
-  .plan-wall path{fill:none; stroke:#4a3a3d; stroke-width:5; stroke-linecap:square;}
-  .plan-block{fill:#4a3a3d;}
+  .plan-floor{fill:#fffaf5;}
+  .plan-wall{fill:none; stroke:#d9c3bb; stroke-width:7; stroke-linecap:round; stroke-linejoin:round;}
+  .plan-block{fill:#d9c3bb;}
+  .plan-serve rect{fill:#d6f1f3;} .plan-serve text{font-size:20px; font-weight:800; fill:#1f7f8a; text-anchor:middle;}
   .plan-table{fill:#fff; stroke:#fff; stroke-width:1.5;}
   .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
   .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} .plan-name.p{font-size:40px;}
@@ -1565,8 +1567,11 @@
     }
     const rect = (c, extra) => `<rect x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" width="${c.w.toFixed(1)}" height="${c.h.toFixed(1)}" rx="${extra ? 6 : 3}"${extra || ''}/>`;
 
-    let out = `<g transform="scale(${KX} ${KY})"><g class="plan-wall"><path d="M95 67H539M536 67L534 984M537 984H474M376 987H156M158 987L90 557V119M178 397L181 577"/></g>`
-      + '<rect class="plan-block" x="90" y="119" width="90" height="278"/>';
+    // 방 바닥, 벽(아래는 트여 있음), 벽으로 막혀 갈 수 없는 곳
+    let out = `<g transform="scale(${KX} ${KY})">`
+      + '<path class="plan-floor" d="M110 67H518Q537 67 537 86L534.2 968Q534 987 515 987H176Q160 987 157 971L92 572Q90 560 90 548V86Q90 67 110 67Z"/>'
+      + '<rect class="plan-block" x="90" y="67" width="90" height="330" rx="14"/>'
+      + '<path class="plan-wall" d="M474 987H515Q534 987 534.2 968L537 86Q537 67 518 67H110Q90 67 90 86V548Q90 560 92 572L157 971Q160 987 176 987H376M178 397L181 577"/>';
     out += '</g>'; // 늘려 그리는 건 벽까지. 좌석은 찌그러지지 않게 제 크기로 그린다
     const tilt = -Math.atan(Math.tan(9 * Math.PI / 180) * KX / KY) * 180 / Math.PI; // 늘어난 왼쪽 벽과 나란하게
     PLAN_P.forEach(([x, y, w, h, cx, cy, deg]) => {
@@ -1577,6 +1582,9 @@
       out += `<g class="plan-off" transform="rotate(${deg ? tilt.toFixed(2) : 0} ${mx} ${my})"><rect class="plan-table" x="${mx - tw / 2}" y="${my - th / 2}" width="${tw}" height="${th}" rx="12"/>${cells}</g>`;
     });
     out += `<text class="plan-name p" x="${203 * KX}" y="${950 * KY}">TABLE P</text>`;
+    // 배식대는 A19·A20 쪽 끝에 있다
+    const a = planBox(PLAN_TABLES[0]);
+    out += `<g class="plan-serve"><rect x="${a.x + a.w - 130}" y="${a.y - 82}" width="130" height="46" rx="14"/><text x="${a.x + a.w - 65}" y="${a.y - 52}">배식대</text></g>`;
 
     PLAN_TABLES.forEach((t) => {
       const [letter, , , , , cols] = t, b = planBox(t);
