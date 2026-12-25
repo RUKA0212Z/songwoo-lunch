@@ -19,6 +19,8 @@ app.use(express.static('public', {
   setHeaders(res, filePath) {
     // 서비스 워커와 매니페스트는 항상 최신본을 확인하게 한다
     if (/(sw\.js|manifest\.webmanifest)$/.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    // 글꼴은 바뀌지 않으니 다시 받지 않게 한다 (전송량 절약)
+    if (/\.woff2$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   },
 }));
 
