@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>급식줄 예약</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/vendor/pretendard/pretendard.css">
 <meta name="theme-color" content="#39b7c3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,7 +45,7 @@
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
   html,body{height:100%; overflow:hidden;}
   body{
-    font-family:'Pretendard','Apple SD Gothic Neo',sans-serif;
+    font-family:'Pretendard Variable','Apple SD Gothic Neo',sans-serif;
     background:#f4d9c8;
   }
   /* 높이를 100dvh 로 주면 설치한 앱(안드로이드)에서 화면보다 길어져 아래 메뉴가 가려진다.
@@ -255,7 +256,7 @@
     background:#fff; border:1px solid rgba(255,255,255,.85); border-radius:30px; box-shadow:0 10px 28px rgba(59,34,38,.16), inset 0 1px 0 #fff;
     display:flex; padding:8px 6px; z-index:20;
   }
-  .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:11px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .18s ease;}
+  .nav-item{flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; color:#e3b8ac; font-size:12px; font-weight:700; cursor:pointer; padding:5px 0; position:relative; z-index:1; transition:color .18s ease;}
   .nav-item.active{color:var(--primary);}
   /* 선택한 메뉴로 따라가는 연한 원. 모양은 그대로, 위치(transform)만 움직여 끊기지 않는다 */
   #navDot{position:absolute; left:0; top:0; width:36px; height:36px; border-radius:50%; background:#d6f1f3; pointer-events:none; opacity:0; will-change:transform; transition:transform .42s cubic-bezier(.34,1.4,.64,1);}
@@ -266,7 +267,7 @@
 
   .history-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); font-size:13.5px;}
   .history-item:last-child{border-bottom:none;}
-  .tag{font-size:11px; padding:4px 9px; border-radius:10px; font-weight:700;}
+  .tag{font-size:12px; padding:4px 9px; border-radius:10px; font-weight:700;}
   .tag.ok{background:var(--yellow-soft); color:var(--yellow-deep);}
   .tag.skip{background:var(--danger-soft); color:var(--danger);}
   .tag.wait{background:#eee; color:#888;}
@@ -297,7 +298,7 @@
     border-bottom:1px solid var(--line);
   }
   .map-canvas{ position:relative; }
-  .map-legend{ display:flex; gap:14px; padding:14px 20px; font-size:11.5px; color:var(--sub); font-weight:600; flex-wrap:wrap; }
+  .map-legend{ display:flex; gap:14px; padding:14px 20px; font-size:12px; color:var(--sub); font-weight:600; flex-wrap:wrap; }
   .map-legend span{ display:flex; align-items:center; gap:6px; }
   .map-legend .dot{width:10px; height:10px; border-radius:4px; display:inline-block;}
 
@@ -349,7 +350,7 @@
   .art-opt img{width:36px; height:36px; border-radius:10px;}
   .art-opt u{position:absolute; right:-4px; bottom:-4px; width:18px; height:18px; border-radius:50%; background:#fff; color:#1f1f1f; display:flex; align-items:center; justify-content:center; text-decoration:none;}
   .art-opt u svg{width:13px; height:13px;}
-  .art-opt small{display:block; white-space:nowrap; font-size:10px; font-weight:500; color:#555;}
+  .art-opt small{display:block; white-space:nowrap; font-size:12px; font-weight:500; color:#555;}
   .art-opt.art-no{opacity:.6;}
   .art-opt b{margin-left:auto; color:#c0392b; font-size:20px;}
   .sound-note{margin:12px 20px 4px; padding:14px; border-radius:14px; background:#d6f1f3; color:#1f7f8a; font-size:13px; font-weight:600; text-align:left;}
@@ -367,7 +368,7 @@
   .g-card{width:100%; background:#fff; border-radius:14px; padding:12px 14px; box-shadow:0 4px 14px rgba(0,0,0,.1);}
   .g-card b{display:block; font-size:13px; color:var(--ink); margin-bottom:8px;}
   .g-seats{display:grid; grid-template-columns:repeat(5,1fr); gap:6px;}
-  .g-seats i{font-style:normal; height:32px; border-radius:8px; background:#c9c9cc; color:#fff; font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center;}
+  .g-seats i{font-style:normal; height:32px; border-radius:8px; background:#c9c9cc; color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center;}
   .g-seats i.on{background:var(--primary); outline:3px solid #bfe9ee;} .g-seats i.x{background:#f0484f;}
   .g-push{width:100%; display:flex; gap:12px; align-items:center; background:#fff; border-radius:14px; padding:14px; box-shadow:0 4px 14px rgba(0,0,0,.1);}
   .g-push img{width:40px; height:40px; border-radius:10px;}
@@ -482,7 +483,7 @@
   #mapCanvas rect.map-seat.mine-held{fill:var(--seat-mine); opacity:.6;}
   #mapCanvas rect.map-seat.mine{fill:var(--seat-mine); stroke:var(--seat-mine); stroke-width:2;}
   #mapCanvas rect.map-seat.selectable{stroke:var(--primary); stroke-width:2; stroke-dasharray:4 2.5; cursor:pointer;}
-  #mapCanvas .seat-no{font-size:7px; font-weight:700; fill:#fff; text-anchor:middle; pointer-events:none;}
+  #mapCanvas .seat-no{font-size:10px; font-weight:700; fill:#fff; text-anchor:middle; pointer-events:none;}
   #mapCanvas svg.far .seat-no{display:none;}
   .map-zoom{display:flex; justify-content:flex-end; gap:8px; margin-top:10px;}
   .map-zoom button{width:42px; height:42px; border:1px solid rgba(255,255,255,.9); border-radius:14px; background:rgba(255,255,255,.92); color:#1f7f8a; font-size:22px; font-weight:800; box-shadow:0 4px 12px rgba(59,34,38,.16); cursor:pointer;}
@@ -512,6 +513,7 @@
   .app-top #guideBtn{right:104px; display:flex; align-items:center; gap:5px;}
   .app-top #guideBtn svg{width:16px; height:16px;}
   .app-top #guideBtn::before, .app-top #reloadBtn::before{content:""; position:absolute; inset:-5px 0;} /* 누르는 영역은 넉넉하게 */
+  button, input, select, textarea{font-family:inherit;}
 </style>
 </head>
 <body>

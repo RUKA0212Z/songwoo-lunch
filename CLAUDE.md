@@ -15,6 +15,7 @@
 - `store.js`: `DATABASE_URL`(Postgres)이 있으면 바뀐 상태를 2초 안에 저장하고 켜질 때 불러온다. 상태에 새 변수를 더하면 `server.js`의 `savedState()`/`restoreState()`에도 넣는다.
 - `public/index.html`: 화면, CSS, 클라이언트 JS가 한 파일. 빌드 과정 없음.
 - `public/sw.js`: 서비스 워커(네트워크 우선 캐시, 푸시 수신). 캐시할 파일 목록을 바꾸면 `CACHE` 버전을 올린다.
+- `public/vendor/pretendard/`: 글꼴(Pretendard, OFL). 필요한 글자 조각만 받는다. 글씨는 12px 이상으로 쓴다.
 - `public/vendor/jsQR.js`: QR 인식. 학교 와이파이가 외부 CDN을 막을 수 있어 직접 넣었다. 외부 스크립트를 추가하지 않는다.
 - `node_modules`가 git에 올라가 있다. 패키지를 추가하면 함께 커밋한다.
 
