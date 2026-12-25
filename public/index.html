@@ -491,7 +491,7 @@
   .plan-block{fill:#4a3a3d;}
   .plan-table{fill:#fff; stroke:#fff; stroke-width:1.5;}
   .plan-off{opacity:.45;} .plan-off rect:not(.plan-table){fill:#c9c9cc;}
-  .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} .plan-name.off{fill:#8a6a65; font-size:14px;}
+  .plan-name{font-size:12px; font-weight:800; fill:#1f7f8a;} .plan-name.p{font-size:40px;}
   #mapCanvas rect.map-seat{fill:var(--seat-empty); outline:none; box-shadow:none;}
   #mapCanvas rect.map-seat.full{fill:var(--seat-full);}
   #mapCanvas rect.map-seat.pending{fill:var(--seat-pending);}
@@ -1567,13 +1567,16 @@
 
     let out = `<g transform="scale(${KX} ${KY})"><g class="plan-wall"><path d="M95 67H539M536 67L534 984M537 984H474M376 987H156M158 987L90 557V119M178 397L181 577"/></g>`
       + '<rect class="plan-block" x="90" y="119" width="90" height="278"/>';
+    out += '</g>'; // 늘려 그리는 건 벽까지. 좌석은 찌그러지지 않게 제 크기로 그린다
+    const tilt = -Math.atan(Math.tan(9 * Math.PI / 180) * KX / KY) * 180 / Math.PI; // 늘어난 왼쪽 벽과 나란하게
     PLAN_P.forEach(([x, y, w, h, cx, cy, deg]) => {
+      const mx = (x + w / 2) * KX, my = (y + h / 2) * KY, tw = cx * 28 - 4 + 10, th = cy * 28 - 4 + 10;
       let cells = '';
       for(let c = 0; c < cx; c++) for(let r = 0; r < cy; r++)
-        cells += rect({ x: x + 2 + c * (w - 4) / cx + .8, y: y + 2 + r * (h - 4) / cy + .8, w: (w - 4) / cx - 1.6, h: (h - 4) / cy - 1.6 });
-      out += `<g class="plan-off" transform="rotate(${deg} ${x + w / 2} ${y + h / 2})"><rect class="plan-table" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>${cells}</g>`;
+        cells += rect({ x: mx - tw / 2 + 5 + c * 28, y: my - th / 2 + 5 + r * 28, w: 24, h: 24 });
+      out += `<g class="plan-off" transform="rotate(${deg ? tilt.toFixed(2) : 0} ${mx} ${my})"><rect class="plan-table" x="${mx - tw / 2}" y="${my - th / 2}" width="${tw}" height="${th}" rx="12"/>${cells}</g>`;
     });
-    out += '<text class="plan-name off" x="203" y="950">P</text></g>';
+    out += `<text class="plan-name p" x="${203 * KX}" y="${950 * KY}">TABLE P</text>`;
 
     PLAN_TABLES.forEach((t) => {
       const [letter, , , , , cols] = t, b = planBox(t);
