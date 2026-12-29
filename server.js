@@ -188,6 +188,13 @@ function cleanId(v) {
 function cleanSeatId(v) {
   return typeof v === 'string' && /^[A-O]\d{1,2}$/.test(v) ? v : null;
 }
+// 설문 한 줄 의견: 제어 문자를 지우고 200자까지
+function cleanComment(v) {
+  if (v === undefined || v === null) return '';
+  if (typeof v !== 'string') return null;
+  const c = v.normalize('NFC').replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+  return [...c].length <= 200 ? c : null;
+}
 function cleanPin(v) {
   return typeof v === 'string' && /^\d{4}$/.test(v) ? v : null;
 }
@@ -474,6 +481,15 @@ function releaseReservation(res) {
   res.status = 'released';
   res.releaseAt = null;
   checkPriorityLocked();
+}
+
+// 퇴식 뒤 설문. 날짜가 바뀌어도 남기고 "모든 데이터 삭제"에서만 지운다.
+// 학생에게 보내는 상태(stateSnapshot)에는 넣지 않고 관리자에게만 이름 없이 보낸다
+const MAX_SURVEYS = 2000;
+let surveys = []; // { key: "예약id:반:번호", rating, comment, at }
+const surveyList = () => surveys.map(({ rating, comment, at }) => ({ rating, comment, at }));
+function sendSurveys() {
+  for (const [, s] of io.sockets.sockets) if (s.data.isAdmin) s.emit('admin:surveys', surveyList());
 }
 
 // 예약, 모둠, 좌석을 처음 상태로. 학생 PIN 과 알림 구독은 남긴다
@@ -1065,6 +1081,30 @@ io.on('connection', (socket) => {
     broadcastState();
   });
 
+  safeOn('survey:submit', (payload) => {
+    const user = authed('survey:error');
+    if (!user) return;
+    const reservationId = cleanId(payload && payload.reservationId);
+    const rating = payload && payload.rating;
+    const comment = cleanComment(payload && payload.comment);
+    if (!reservationId || !Number.isInteger(rating) || rating < 1 || rating > 5 || comment === null) return bad('survey:error');
+    const res = reservations.find(r => r.id === reservationId);
+    if (!res || res.status !== 'released' || !res.members.some(m => sameUser(m, user))) {
+      return socket.emit('survey:error', '퇴식한 뒤에 설문할 수 있어요');
+    }
+    const key = `${reservationId}:${user.className}:${user.number}`;
+    surveys = surveys.filter(x => x.key !== key); // 다시 보내면 고쳐 쓴다
+    surveys.push({ key, rating, comment, at: Date.now() });
+    if (surveys.length > MAX_SURVEYS) surveys.shift();
+    socket.emit('survey:done', { reservationId });
+    sendSurveys();
+  });
+
+  safeOn('admin:surveys', () => {
+    if (!socket.data.isAdmin) return;
+    socket.emit('admin:surveys', surveyList());
+  });
+
   safeOn('cancelReservation', (payload) => {
     const id = authed('cancel:error');
     if (!id) return;
@@ -1125,6 +1165,8 @@ io.on('connection', (socket) => {
   safeOn('admin:wipe', () => {
     if (!socket.data.isAdmin) return;
     accounts.clear();
+    surveys = [];
+    sendSurveys();
     for (const [, other] of io.sockets.sockets) {
       if (other.data.identity) {
         other.data.identity = null;
@@ -1147,7 +1189,7 @@ function savedState() {
     day: currentDay,
     vapid: { publicKey: VAPID_PUBLIC_KEY, privateKey: VAPID_PRIVATE_KEY },
     accounts: [...accounts].map(([key, a]) => [key, { ...a, salt: a.salt.toString('base64'), pinHash: a.pinHash.toString('base64') }]),
-    reservations, pendingGroups, seats, currentTurnIndex, adminStarted, reservationsOpen,
+    reservations, pendingGroups, seats, currentTurnIndex, adminStarted, reservationsOpen, surveys,
   };
 }
 
@@ -1161,6 +1203,7 @@ function restoreState(data) {
   for (const [key, a] of data.accounts) {
     accounts.set(key, { ...a, salt: Buffer.from(a.salt, 'base64'), pinHash: Buffer.from(a.pinHash, 'base64') });
   }
+  if (Array.isArray(data.surveys)) surveys = data.surveys;
   if (data.day !== currentDay) return; // 날짜가 바뀌었으면 예약은 버린다
   ({ reservations, pendingGroups, currentTurnIndex, adminStarted, reservationsOpen } = data);
   for (const saved of data.seats) {
