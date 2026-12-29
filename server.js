@@ -383,15 +383,10 @@ function resetSeats() {
 resetSeats();
 
 // 내 차례가 오기 전에 몇 번째 앞인지 (1이면 바로 다음 차례).
-// 아직 배정 시작 전이면 대기열 앞에서부터, 시작했으면 현재 차례 다음부터 센다.
+// 이미 차례를 받은 팀(좌석이 잡힌 팀)과 우선 확보 대기 팀은 세지 않는다.
 function turnsUntil(idx) {
-  const from = adminStarted && currentTurnIndex >= 0 ? currentTurnIndex + 1 : 0;
-  if (idx < from) return 0;
-  let ahead = 0;
-  for (let i = from; i < idx; i++) {
-    if (reservations[i].status === 'waiting' && !reservations[i].priorityLocked) ahead++;
-  }
-  return ahead + 1;
+  if (idx < 0 || !isUncalled(reservations[idx])) return 0;
+  return reservations.slice(0, idx).filter(isUncalled).length + 1;
 }
 
 function canSelectSeat(res) {
@@ -532,72 +527,60 @@ function checkPriorityLocked() {
   }
 }
 
-function advanceToNextEligible() {
-  for (let i = currentTurnIndex + 1; i < reservations.length; i++) {
-    if (reservations[i].status === 'waiting' && !reservations[i].priorityLocked) {
-      currentTurnIndex = i;
-      return;
-    }
-  }
-  currentTurnIndex = -2;
+// 동시에 차례를 받는 팀 수. 앞 팀이 늦게 인증해도 뒤 팀이 기다리지 않는다
+const TURN_SLOTS = 3;
+// 아직 차례를 받지 않은 팀 (우선 확보 대기는 따로 배정한다)
+function isUncalled(r) {
+  return r.status === 'waiting' && !r.priorityLocked && !r.pendingSeatIds.length;
 }
 
+// 빈 차례가 있으면 앞 순번부터 채운다. 여러 번 불러도 된다
 function tryAssignTurn() {
-  if (currentTurnIndex < 0) return;
-  const res = reservations[currentTurnIndex];
-  if (!res) return;
+  if (!adminStarted) return;
+  const active = () => reservations.filter((r) => r.status === 'waiting' && !r.priorityLocked && r.pendingSeatIds.length).length;
+  while (active() < TURN_SLOTS) {
+    const res = reservations.find(isUncalled);
+    if (!res) break;
 
-  // 미리 고른 자리가 있으면 그 자리를, 없으면 자동 배정
-  let chosen;
-  if (res.heldSeatIds.length) {
-    chosen = res.heldSeatIds.map(id => seats.find(s => s.id === id));
-    res.heldSeatIds = [];
-    for (const s of chosen) s.status = 'empty'; // 아래에서 pending 으로 바뀐다
-  } else {
-    chosen = findAvailableSeats(res.size);
+    // 미리 고른 자리가 있으면 그 자리를, 없으면 자동 배정
+    let chosen;
+    if (res.heldSeatIds.length) {
+      chosen = res.heldSeatIds.map(id => seats.find(s => s.id === id));
+      res.heldSeatIds = [];
+      for (const s of chosen) s.status = 'empty'; // 아래에서 pending 으로 바뀐다
+    } else {
+      chosen = findAvailableSeats(res.size);
+    }
+    if (chosen) {
+      grantSeatsAndStartTimer(res, chosen);
+    } else {
+      res.skipCount += 1;
+      if (res.skipCount >= SKIP_CAP) res.priorityLocked = true;
+    }
   }
-  if (chosen) {
-    grantSeatsAndStartTimer(res, chosen);
-  } else {
-    res.skipCount += 1;
-    if (res.skipCount >= SKIP_CAP) res.priorityLocked = true;
-    advanceToNextEligible();
-    tryAssignTurn();
-  }
+  // currentTurnIndex: 여기까지 차례가 왔다. 더 부를 팀이 없으면 -2
+  const next = reservations.findIndex(isUncalled);
+  currentTurnIndex = next === -1 ? -2 : next - 1;
 }
 
 // 차례를 놓친 팀: 첫 번째는 세 팀 뒤로, 두 번째는 예약 취소(expired)
 const MISS_PUSHBACK = 3;
 const MAX_MISSES = 2;
 function pushBackInQueue(res) {
-  const idx = reservations.indexOf(res);
-  const wasCurrent = currentTurnIndex === idx;
-  reservations.splice(idx, 1);
-  if (currentTurnIndex > idx) currentTurnIndex -= 1;
-  else if (wasCurrent) currentTurnIndex = idx - 1;
+  reservations.splice(reservations.indexOf(res), 1);
   Object.assign(res, {
     pendingSeatIds: [], heldSeatIds: [], confirmedSeatIds: [], seatConfirmedBy: {}, turnDeadline: null,
     priorityLocked: false, skipCount: 0, pushedSelect: false, pushedQueue: undefined, appleStage: undefined,
   });
   let at = reservations.length;
-  if (currentTurnIndex !== -2) {
-    let passed = 0;
-    for (let i = currentTurnIndex + 1; i < reservations.length; i++) {
-      const other = reservations[i];
-      if (other.status !== 'waiting' || other.priorityLocked) continue;
-      if (++passed === MISS_PUSHBACK) { at = i + 1; break; }
-    }
+  let passed = 0;
+  for (let i = 0; i < reservations.length; i++) {
+    if (isUncalled(reservations[i]) && ++passed === MISS_PUSHBACK) { at = i + 1; break; }
   }
   reservations.splice(at, 0, res);
   const payload = { title: '순번이 뒤로 밀렸어요', body: `시간 안에 인증하지 못했어요. 내 순번 ${at + 1}번`, tag: 'missed', urgent: false };
   for (const m of res.members) sendPush(m, payload);
-  if (wasCurrent) {
-    advanceToNextEligible();
-    tryAssignTurn();
-  } else if (currentTurnIndex === -2) {
-    currentTurnIndex = at;
-    tryAssignTurn();
-  }
+  tryAssignTurn();
 }
 
 // 모둠 예약에서 한 사람만 빠진다. 그 사람 몫의 자리 하나를 내놓고 나머지는 그대로 간다
@@ -622,10 +605,7 @@ function removeMember(res, id) {
     if (res.confirmedSeatIds.length >= res.size) { // 남은 사람이 모두 인증한 상태
       if (turnTimers[res.id]) { clearTimeout(turnTimers[res.id]); delete turnTimers[res.id]; }
       finalizeAssignment(res);
-      if (currentTurnIndex === reservations.indexOf(res)) {
-        advanceToNextEligible();
-        tryAssignTurn();
-      }
+      tryAssignTurn();
     }
   } else if (res.heldSeatIds.length) {
     free(res.heldSeatIds.pop());
@@ -671,10 +651,7 @@ function handleTurnTimeout(resId) {
     startReleaseTimer(res);
   }
 
-  if (currentTurnIndex === reservations.indexOf(res)) {
-    advanceToNextEligible();
-    tryAssignTurn();
-  }
+  tryAssignTurn();
   checkPriorityLocked();
   broadcastState();
 }
@@ -877,10 +854,7 @@ io.on('connection', (socket) => {
       className, number, name, type: 'solo', size: 1,
       members: [{ className, number, name }],
     }));
-    if (adminStarted && currentTurnIndex === -2) {
-      currentTurnIndex = reservations.length - 1;
-      tryAssignTurn();
-    }
+    tryAssignTurn();
     broadcastState();
   });
 
@@ -944,10 +918,7 @@ io.on('connection', (socket) => {
       members: group.members,
     }));
 
-    if (adminStarted && currentTurnIndex === -2) {
-      currentTurnIndex = reservations.length - 1;
-      tryAssignTurn();
-    }
+    tryAssignTurn();
     broadcastState();
   });
 
@@ -976,8 +947,6 @@ io.on('connection', (socket) => {
     if (!socket.data.isAdmin) return;
     if (adminStarted) return;
     adminStarted = true;
-    currentTurnIndex = reservations.findIndex(r => r.status === 'waiting' && !r.priorityLocked);
-    if (currentTurnIndex === -1) currentTurnIndex = -2;
     tryAssignTurn();
     broadcastState();
   });
@@ -1062,10 +1031,7 @@ io.on('connection', (socket) => {
     if (res.confirmedSeatIds.length >= res.size) {
       if (turnTimers[res.id]) { clearTimeout(turnTimers[res.id]); delete turnTimers[res.id]; }
       finalizeAssignment(res);
-      if (currentTurnIndex === reservations.indexOf(res)) {
-        advanceToNextEligible();
-        tryAssignTurn();
-      }
+      tryAssignTurn();
       checkPriorityLocked();
     }
     broadcastState();
@@ -1126,6 +1092,7 @@ io.on('connection', (socket) => {
 
     if (res.members.length > 1) {
       removeMember(res, id);
+      tryAssignTurn();
       checkPriorityLocked();
       broadcastState();
       return;
@@ -1138,16 +1105,8 @@ io.on('connection', (socket) => {
     }
     res.heldSeatIds = [];
 
-    const idx = reservations.indexOf(res);
-    reservations.splice(idx, 1);
-
-    if (currentTurnIndex === idx) {
-      currentTurnIndex -= 1;
-      advanceToNextEligible();
-      tryAssignTurn();
-    } else if (currentTurnIndex > idx) {
-      currentTurnIndex -= 1;
-    }
+    reservations.splice(reservations.indexOf(res), 1);
+    tryAssignTurn();
     checkPriorityLocked();
     broadcastState();
   });
