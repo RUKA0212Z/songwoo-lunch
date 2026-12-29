@@ -1010,7 +1010,7 @@
     sock.on('survey:done', ({ reservationId }) => {
       localStorage.setItem('lunchSurveyDone', surveyKey(reservationId));
       closeModal('modalSurvey');
-      showToast('고마워요! 잘 받았어요');
+      showToast('설문에 참여해 주셔서 감사합니다');
       render();
     });
     sock.on('confirmSeat:success', () => {
