@@ -523,6 +523,8 @@
   #surveyStars button.on{color:#f0b429;}
   #surveyStars button:active{transform:scale(.85);}
   #surveyComment{width:100%; margin-bottom:8px; padding:12px; border-radius:12px; border:1.5px solid var(--line); font-size:16px; color:var(--ink); resize:none;}
+  .survey-anon{margin-bottom:12px; padding:12px; border-radius:12px; background:#e7f4f5; color:#12636b; font-size:14px; line-height:1.5; text-align:center;}
+  .survey-anon b{font-size:17px; font-weight:800;}
   #surveyResults .history-item span:first-child{min-width:0; overflow-wrap:anywhere;}
 </style>
 </head>
@@ -754,8 +756,8 @@
       <div id="surveyStars" role="radiogroup" aria-label="만족도">
         <button type="button" role="radio" aria-checked="false" aria-label="1점">★</button><button type="button" role="radio" aria-checked="false" aria-label="2점">★</button><button type="button" role="radio" aria-checked="false" aria-label="3점">★</button><button type="button" role="radio" aria-checked="false" aria-label="4점">★</button><button type="button" role="radio" aria-checked="false" aria-label="5점">★</button>
       </div>
-      <textarea id="surveyComment" maxlength="200" rows="3" placeholder="불편했던 점 (안 써도 돼요)" aria-label="불편했던 점"></textarea>
-      <p class="hero-sub" style="margin-bottom:12px;">이름 없이 관리자에게 전달돼요</p>
+      <textarea id="surveyComment" maxlength="200" rows="3" placeholder="피드백이나 수정할 점이 있으면 솔직하게 답변해주세요" aria-label="피드백이나 수정할 점"></textarea>
+      <p class="survey-anon"><b>완전 익명이에요.</b><br>이름, 반, 번호는 관리자에게도 보이지 않아요.</p>
       <button class="btn btn-primary" onclick="sendSurvey()">보내기</button>
       <button class="btn btn-ghost" onclick="closeModal('modalSurvey')">나중에</button>
     </div>

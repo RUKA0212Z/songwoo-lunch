@@ -486,8 +486,10 @@ function releaseReservation(res) {
 // 퇴식 뒤 설문. 날짜가 바뀌어도 남기고 "모든 데이터 삭제"에서만 지운다.
 // 학생에게 보내는 상태(stateSnapshot)에는 넣지 않고 관리자에게만 이름 없이 보낸다
 const MAX_SURVEYS = 2000;
-let surveys = []; // { key: "예약id:반:번호", rating, comment, at }
-const surveyList = () => surveys.map(({ rating, comment, at }) => ({ rating, comment, at }));
+// 익명: 저장하는 것은 별점과 의견뿐이다. 누가 썼는지(반, 번호, 예약, 시각)는 남기지 않는다
+let surveys = []; // { rating, comment }
+const surveyed = new Set(); // 중복 제출 막기용. 메모리에만 두고 저장하지 않으며, 의견과 연결하지 않는다
+const surveyList = () => surveys;
 function sendSurveys() {
   for (const [, s] of io.sockets.sockets) if (s.data.isAdmin) s.emit('admin:surveys', surveyList());
 }
@@ -1093,9 +1095,11 @@ io.on('connection', (socket) => {
       return socket.emit('survey:error', '퇴식한 뒤에 설문할 수 있어요');
     }
     const key = `${reservationId}:${user.className}:${user.number}`;
-    surveys = surveys.filter(x => x.key !== key); // 다시 보내면 고쳐 쓴다
-    surveys.push({ key, rating, comment, at: Date.now() });
-    if (surveys.length > MAX_SURVEYS) surveys.shift();
+    if (!surveyed.has(key)) {
+      surveyed.add(key);
+      surveys.push({ rating, comment });
+      if (surveys.length > MAX_SURVEYS) surveys.shift();
+    }
     socket.emit('survey:done', { reservationId });
     sendSurveys();
   });
@@ -1166,6 +1170,7 @@ io.on('connection', (socket) => {
     if (!socket.data.isAdmin) return;
     accounts.clear();
     surveys = [];
+    surveyed.clear();
     sendSurveys();
     for (const [, other] of io.sockets.sockets) {
       if (other.data.identity) {
@@ -1203,7 +1208,7 @@ function restoreState(data) {
   for (const [key, a] of data.accounts) {
     accounts.set(key, { ...a, salt: Buffer.from(a.salt, 'base64'), pinHash: Buffer.from(a.pinHash, 'base64') });
   }
-  if (Array.isArray(data.surveys)) surveys = data.surveys;
+  if (Array.isArray(data.surveys)) surveys = data.surveys.map(({ rating, comment }) => ({ rating, comment }));
   if (data.day !== currentDay) return; // 날짜가 바뀌었으면 예약은 버린다
   ({ reservations, pendingGroups, currentTurnIndex, adminStarted, reservationsOpen } = data);
   for (const saved of data.seats) {
