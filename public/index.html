@@ -94,11 +94,6 @@
   .intro-step b{display:block; font-size:15px; line-height:28px; color:var(--ink);}
   .intro-step span{font-size:13px; line-height:1.5; color:#8a6a65; word-break:keep-all;}
   #introNote{display:none; font-size:13px; font-weight:700; color:#8a6a65; text-align:center; margin-bottom:10px;}
-  .intro-now{display:grid; grid-template-columns:1fr 1fr; margin:14px 20px 0; padding:16px 22px; background:var(--card); border-radius:var(--radius-lg); box-shadow:0 4px 14px rgba(230,68,79,.08);}
-  .intro-now div + div{border-left:1px solid var(--line); padding-left:22px;}
-  .intro-now span{display:block; font-size:13px; color:#8a6a65;}
-  .intro-now b{font-size:28px; font-weight:800; color:var(--ink);}
-  .intro-now em{font-style:normal; font-size:14px; font-weight:700; color:var(--ink); margin-left:2px;}
   .intro-meal{display:flex; align-items:center; justify-content:space-between; margin:14px 20px 0; padding:16px 16px 16px 22px; background:var(--card); border-radius:var(--radius-lg); box-shadow:0 4px 14px rgba(230,68,79,.08);}
   .intro-meal b{display:block; font-size:16px; color:var(--ink);}
   .intro-meal span{font-size:13px; color:#8a6a65;}
@@ -110,9 +105,6 @@
     .intro-card{margin-top:10px; padding:2px 18px;}
     .intro-step{padding:10px 0;}
     .intro-step b{font-size:14px;}
-    .intro-now{margin-top:10px; padding:8px 18px;}
-    .intro-now b{font-size:20px;}
-    .intro-now span{font-size:12px;}
     .intro-step span{display:none;}
     .intro-meal{margin-top:10px; padding:10px 12px 10px 18px;}
     .intro-meal b{font-size:14px;}
@@ -530,6 +522,15 @@
   .app-top #guideBtn.unread::after{content:""; position:absolute; top:-3px; right:-1px; width:13px; height:13px; border-radius:50%; background:#f0353b; border:2px solid #fff; animation:dotPop .6s cubic-bezier(.34,1.8,.64,1) .8s 2 both;}
   @keyframes dotPop{from{transform:scale(.3);} to{transform:scale(1);}}
   @media (prefers-reduced-motion:reduce){ .app-top #guideBtn.unread::after{animation:none;} }
+  /* ---------- 사이트로 들어온 사람: 앱 설치가 맨 먼저 ---------- */
+  #intro.web .topbar{order:-2;}
+  #intro.web .intro-actions{order:-1; margin:16px 20px 0; padding:20px 18px; background:var(--card); border:3px solid var(--primary); border-radius:var(--radius-lg); box-shadow:0 12px 28px rgba(31,127,138,.22);}
+  #intro.web #introNote{font-size:18px; font-weight:800; color:var(--ink); margin-bottom:14px; word-break:keep-all;}
+  #intro.web #introStartBtn{display:flex; align-items:center; justify-content:center; gap:10px; min-height:64px; font-size:21px; font-weight:800; animation:installNudge 2.4s ease-in-out infinite;}
+  #intro.web #introStartBtn::before{content:""; width:24px; height:24px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 11l5 5 5-5M5 20h14'/%3E%3C/svg%3E") center/contain no-repeat;}
+  #intro.web .intro-meal{margin-bottom:24px;}
+  @keyframes installNudge{0%,70%,100%{transform:scale(1);} 78%{transform:scale(1.04);} 86%{transform:scale(1);}}
+  @media (prefers-reduced-motion:reduce){ #intro.web #introStartBtn{animation:none;} }
 </style>
 </head>
 <body>
@@ -546,16 +547,12 @@
       <div class="intro-step"><i>3</i><div><b>앉아서 QR 인증</b><span>3분 안에 자리의 QR을 찍어요</span></div></div>
       <div class="intro-step"><i>4</i><div><b>다 먹고 취식 완료</b><span>버튼을 눌러야 다음 사람이 앉아요</span></div></div>
     </div>
-    <div class="intro-now">
-      <div><span>대기</span><b id="nowWaiting">-</b><em>팀</em></div>
-      <div><span>빈자리</span><b id="nowSeats">-</b><em>석</em></div>
-    </div>
     <div class="intro-meal">
       <div><b>오늘 급식</b><span>중식 메뉴</span></div>
       <button onclick="openMeal()">확인</button>
     </div>
     <div class="intro-actions">
-      <div id="introNote">예약은 설치한 앱에서만 가능</div>
+      <div id="introNote">앱을 설치해야 예약할 수 있어요</div>
       <button class="btn btn-primary" id="introStartBtn" onclick="closeIntro()">시작</button>
     </div>
   </div>
@@ -2264,23 +2261,13 @@
     document.getElementById('loginTutorialBtn').style.display = show ? 'flex' : 'none';
   }
   // 소개 화면: 브라우저로 열면 매번, 설치한 앱에서는 처음 한 번만. 버튼으로 언제든 다시 볼 수 있다
-  function showIntro(){ document.getElementById('intro').classList.add('active'); loadNow(); }
-  // 대기 팀 수와 빈자리: 소개 화면이 보이는 동안만 20초마다 새로 받는다
-  async function loadNow(){
-    if(document.hidden || !document.getElementById('intro').classList.contains('active')) return;
-    try{
-      const data = await (await fetch('/api/status')).json();
-      document.getElementById('nowWaiting').textContent = data.waiting;
-      document.getElementById('nowSeats').textContent = data.freeSeats;
-    }catch(e){} // 못 받으면 이전 값을 그대로 둔다
-  }
-  setInterval(loadNow, 20000);
-  document.addEventListener('visibilitychange', loadNow);
+  function showIntro(){ document.getElementById('intro').classList.add('active'); }
   function showIntroOnOpen(){
     if(!isStandalone()){ // 사이트: 학생 로그인과 예약 없이 설치 안내만
       document.getElementById('studentForm').style.display = 'none';
       document.getElementById('introBackBtn').style.display = 'block';
       document.getElementById('introNote').style.display = 'block';
+      document.getElementById('intro').classList.add('web'); // 설치 버튼을 제목 바로 밑에 크게
       document.getElementById('introStartBtn').textContent = '앱 설치하기';
     }
     try{
