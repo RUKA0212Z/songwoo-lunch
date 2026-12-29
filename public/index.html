@@ -733,7 +733,6 @@
     <canvas id="scanCanvas"></canvas>
     <div id="scanStatus">카메라 준비 중...</div>
     <button class="btn btn-scan" onclick="restartScan()">카메라 다시 켜기</button>
-    <button class="btn btn-ghost" onclick="confirmSeatNow()">착석 인증 완료 (임시)</button>
   </div>
 
   <div class="modal-bg" id="modalSolo" onclick="if(event.target===this) closeModal('modalSolo')">
@@ -1487,7 +1486,6 @@
     else if(document.getElementById('turnAlert').classList.contains('active')){ buzzTurn(); scanRetried = false; restartScan(); }
   });
 
-  // seatId 없이 부르면 임시 인증 버튼
   function confirmSeatNow(seatId, qrCode){
     const mine = findMine();
     if(!mine){
@@ -1495,14 +1493,8 @@
       awaitingConfirm = false;
       return;
     }
-    const finalSeatId = seatId || (mine.pendingSeatIds || []).find(id => !(mine.confirmedSeatIds || []).includes(id));
-    if(!finalSeatId){
-      showToast('아직 좌석이 배정되지 않았어요. 잠시 후 다시 시도해주세요');
-      awaitingConfirm = false;
-      return;
-    }
     socket.emit('confirmSeat', {
-      reservationId: mine.id, seatId: finalSeatId, code: qrCode, temp: !seatId,
+      reservationId: mine.id, seatId, code: qrCode,
       className: me.className, number: me.number, name: me.name
     });
   }

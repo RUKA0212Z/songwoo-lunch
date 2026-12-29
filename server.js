@@ -1019,8 +1019,7 @@ io.on('connection', (socket) => {
       socket.emit('confirmSeat:error', '배정된 좌석이 아니에요');
       return;
     }
-    // temp 는 "착석 인증 완료 (임시)" 버튼. 그 버튼을 없앨 때 이 예외도 지운다
-    if (QR_SECRET && payload.temp !== true && !validSeatCode(seatId, payload.code)) {
+    if (QR_SECRET && !validSeatCode(seatId, payload.code)) {
       socket.emit('confirmSeat:error', '사용할 수 없는 QR이에요');
       return;
     }
