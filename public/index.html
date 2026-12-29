@@ -1096,6 +1096,10 @@
       return;
     }
     errEl.style.display = 'none';
+    // 눌렀는데 아무 일도 없어 보이지 않게, 서버에 닿지 않으면 알린다
+    const waitMsg = msg => { if(!auto){ errEl.textContent = msg; errEl.style.display = 'block'; } };
+    if(typeof io !== 'function') return waitMsg('서버에 연결하지 못했어요. 인터넷을 확인하고 앱을 껐다가 다시 열어주세요');
+    if(!socket || !socket.connected) waitMsg('서버에 연결하는 중이에요. 잠시만 기다려주세요');
 
     localStorage.setItem('lunchUser', JSON.stringify({ name, className, number }));
 
@@ -1209,6 +1213,7 @@
   function bindStudentAuth(sock){
     sock.on('connect', () => sendAuth());
     sock.on('auth:result', (r) => {
+      document.getElementById('loginError').style.display = 'none';
       if(r.ok){
         pinAllowed = false;
         saveAuthToken(r.token);
