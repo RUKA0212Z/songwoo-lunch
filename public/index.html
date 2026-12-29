@@ -525,6 +525,10 @@
   #surveyComment{width:100%; margin-bottom:8px; padding:12px; border-radius:12px; border:1.5px solid var(--line); font-size:16px; color:var(--ink); resize:none;}
   .survey-anon{margin-bottom:12px; font-size:12px; color:var(--sub); text-align:right;}
   #surveyResults .history-item span:first-child{min-width:0; overflow-wrap:anywhere;}
+  /* 사용법을 다 보기 전 표시 */
+  .app-top #guideBtn.unread::after{content:""; position:absolute; top:-3px; right:-1px; width:13px; height:13px; border-radius:50%; background:#f0353b; border:2px solid #fff; animation:dotPop .6s cubic-bezier(.34,1.8,.64,1) .8s 2 both;}
+  @keyframes dotPop{from{transform:scale(.3);} to{transform:scale(1);}}
+  @media (prefers-reduced-motion:reduce){ .app-top #guideBtn.unread::after{animation:none;} }
 </style>
 </head>
 <body>
@@ -1132,6 +1136,12 @@
     showGuide(0);
     document.getElementById('guide').classList.add('active');
   }
+  // 사용법을 끝 장까지 보기 전에는 버튼에 빨간 원을 남긴다
+  function markGuide(done){
+    try{ if(done) localStorage.setItem('lunchGuideDone', '1'); else done = !!localStorage.getItem('lunchGuideDone'); }catch(e){}
+    document.getElementById('guideBtn').classList.toggle('unread', !done);
+  }
+  markGuide(false);
   function closeGuide(){ document.getElementById('guide').classList.remove('active'); }
   function guidePushButton(){
     if(!pushKey || !pushSupported()) return '';
@@ -1147,6 +1157,7 @@
     guideStep = Math.min(Math.max(step, 0), GUIDE.length - 1);
     const cur = GUIDE[guideStep];
     const last = guideStep === GUIDE.length - 1;
+    if(last) markGuide(true);
     document.getElementById('guideBody').innerHTML = `<div class="tut-art">${cur.art}</div>
       <div class="tut-title">${cur.title}</div><div class="tut-desc guide-desc">${cur.desc}</div>${cur.push ? guidePushButton() : ''}`;
     document.getElementById('guideDots').innerHTML = GUIDE.map((_, i) => `<i class="${i === guideStep ? 'on' : ''}"></i>`).join('');
