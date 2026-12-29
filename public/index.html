@@ -517,6 +517,13 @@
   .app-top #guideBtn svg{width:16px; height:16px;}
   .app-top #guideBtn::before, .app-top #reloadBtn::before{content:""; position:absolute; inset:-5px 0;} /* 누르는 영역은 넉넉하게 */
   button, input, select, textarea{font-family:inherit;}
+  /* ---------- 퇴식 뒤 설문 ---------- */
+  #surveyStars{display:flex; justify-content:center; gap:4px; margin:14px 0;}
+  #surveyStars button{width:48px; height:48px; border:none; background:none; font-size:36px; line-height:1; color:#d9d3d1; cursor:pointer; transition:transform .3s cubic-bezier(.34,1.6,.64,1);}
+  #surveyStars button.on{color:#f0b429;}
+  #surveyStars button:active{transform:scale(.85);}
+  #surveyComment{width:100%; margin-bottom:8px; padding:12px; border-radius:12px; border:1.5px solid var(--line); font-size:16px; color:var(--ink); resize:none;}
+  #surveyResults .history-item span:first-child{min-width:0; overflow-wrap:anywhere;}
 </style>
 </head>
 <body>
@@ -618,6 +625,7 @@
           <button class="btn btn-primary" id="soloReserveBtn" onclick="openModal('modalSolo')">개인 예약</button>
           <button class="btn btn-outline" id="groupReserveBtn" onclick="submitGroup()">모둠 예약</button>
         </div>
+        <button class="btn btn-primary" id="surveyBtn" style="display:none; margin-bottom:10px;" onclick="openSurvey()">설문하기</button>
         <div id="alreadyReservedBox" style="display:none;">
           <p class="hero-sub" id="alreadyText" style="margin-bottom:12px;">예약 완료</p>
           <button class="btn btn-outline" id="cancelBtn" onclick="cancelReservation()">예약 취소</button>
@@ -670,6 +678,11 @@
           <select id="resetNumber" aria-label="번호"></select>
         </div>
         <button class="btn btn-outline" onclick="adminResetAccount()">이 학생 PIN 초기화</button>
+      </div>
+      <div class="card">
+        <h2>설문 결과</h2>
+        <div class="hero-sub" id="surveySummary">아직 없어요</div>
+        <div id="surveyResults"></div>
       </div>
       <div class="card">
         <h2>데이터 초기화</h2>
@@ -733,6 +746,19 @@
     <canvas id="scanCanvas"></canvas>
     <div id="scanStatus">카메라 준비 중...</div>
     <button class="btn btn-scan" onclick="restartScan()">카메라 다시 켜기</button>
+  </div>
+
+  <div class="modal-bg" id="modalSurvey" role="dialog" aria-modal="true" aria-labelledby="surveyTitle">
+    <div class="modal">
+      <h3 id="surveyTitle">오늘 써 보니 어땠나요?</h3>
+      <div id="surveyStars" role="radiogroup" aria-label="만족도">
+        <button type="button" role="radio" aria-checked="false" aria-label="1점">★</button><button type="button" role="radio" aria-checked="false" aria-label="2점">★</button><button type="button" role="radio" aria-checked="false" aria-label="3점">★</button><button type="button" role="radio" aria-checked="false" aria-label="4점">★</button><button type="button" role="radio" aria-checked="false" aria-label="5점">★</button>
+      </div>
+      <textarea id="surveyComment" maxlength="200" rows="3" placeholder="불편했던 점 (안 써도 돼요)" aria-label="불편했던 점"></textarea>
+      <p class="hero-sub" style="margin-bottom:12px;">이름 없이 관리자에게 전달돼요</p>
+      <button class="btn btn-primary" onclick="sendSurvey()">보내기</button>
+      <button class="btn btn-ghost" onclick="closeModal('modalSurvey')">나중에</button>
+    </div>
   </div>
 
   <div class="modal-bg" id="modalSolo" onclick="if(event.target===this) closeModal('modalSolo')">
@@ -969,6 +995,13 @@
     sock.on('app:error', (msg) => showToast(msg));
     sock.on('seat:selected', ({ seatIds }) => showToast(`자리를 예약했어요: ${seatIds.join(', ')}`));
     sock.on('confirmSeat:error', (msg) => { showToast(msg); awaitingConfirm = false; });
+    sock.on('survey:error', (msg) => showToast(msg));
+    sock.on('survey:done', ({ reservationId }) => {
+      localStorage.setItem('lunchSurveyDone', surveyKey(reservationId));
+      closeModal('modalSurvey');
+      showToast('고마워요! 잘 받았어요');
+      render();
+    });
     sock.on('confirmSeat:success', () => {
       awaitingConfirm = false;
       stopScan();
@@ -1005,6 +1038,9 @@
         socket = adminSocket;
         bindCommonHandlers(socket);
         socket.on('admin:wiped', () => showToast('모든 데이터를 삭제했어요'));
+        socket.on('admin:surveys', renderSurveys);
+        socket.on('connect', () => setTimeout(() => socket.emit('admin:surveys'), 500)); // 재연결해 권한을 되찾은 뒤
+        socket.emit('admin:surveys');
         socket.on('admin:resetAccountResult', (r) => showToast(!r.ok ? '초기화하지 못했어요'
           : r.existed ? `${r.className}반 ${r.number}번 PIN을 초기화했어요` : `${r.className}반 ${r.number}번은 아직 등록되지 않았어요`));
         loadMeal();
@@ -1539,6 +1575,43 @@
     if(!await ask(`${label} 자리로 확정할까요?`, '확정하면 바꿀 수 없어요.', '확정하기')) return;
     socket.emit('seat:select', { reservationId: mine.id, seatId, className: me.className, number: me.number });
   }
+  // ===== 퇴식 뒤 설문 =====
+  let surveyRating = 0, surveyTarget = null;
+  const surveyStars = [...document.querySelectorAll('#surveyStars button')];
+  function setRating(n){
+    surveyRating = n;
+    surveyStars.forEach((b, i) => { b.classList.toggle('on', i < n); b.setAttribute('aria-checked', String(i === n - 1)); });
+  }
+  surveyStars.forEach((b, i) => b.onclick = () => setRating(i + 1));
+  const surveyKey = id => `${id}:${me.className}:${me.number}`;
+  function openSurvey(){
+    if(!surveyTarget) return;
+    openModal('modalSurvey');
+  }
+  // 퇴식하면 버튼을 보여주고, 창은 한 번만 저절로 띄운다
+  function updateSurvey(mine){
+    const released = !me.isAdmin && mine && mine.status === 'released';
+    const done = released && localStorage.getItem('lunchSurveyDone') === surveyKey(mine.id);
+    surveyTarget = released && !done ? mine.id : null;
+    document.getElementById('surveyBtn').style.display = surveyTarget ? 'block' : 'none';
+    if(!surveyTarget){ closeModal('modalSurvey'); return; }
+    if(localStorage.getItem('lunchSurveyAsked') !== surveyKey(mine.id)){
+      localStorage.setItem('lunchSurveyAsked', surveyKey(mine.id));
+      setRating(0);
+      document.getElementById('surveyComment').value = '';
+      openSurvey();
+    }
+  }
+  function sendSurvey(){
+    if(!surveyRating){ showToast('별을 눌러주세요'); return; }
+    socket.emit('survey:submit', { reservationId: surveyTarget, rating: surveyRating, comment: document.getElementById('surveyComment').value });
+  }
+  function renderSurveys(list){
+    const avg = list.reduce((a, x) => a + x.rating, 0) / list.length;
+    document.getElementById('surveySummary').textContent = list.length ? `${list.length}명 · 평균 ${avg.toFixed(1)}점` : '아직 없어요';
+    document.getElementById('surveyResults').innerHTML = [...list].reverse().map(x =>
+      `<div class="history-item"><span>${esc(x.comment || '의견 없음')}</span><span class="tag wait">★ ${esc(String(x.rating))}</span></div>`).join('');
+  }
   function isMine(r){
     return r.members.some(m => m.className === me.className && m.number === me.number);
   }
@@ -1934,6 +2007,7 @@
     }
 
     buildSeatMap(state, mine);
+    updateSurvey(mine);
 
     const queueEl = document.getElementById('queueList');
     queueEl.innerHTML = '';
