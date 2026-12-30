@@ -637,6 +637,7 @@
           <button class="btn btn-primary" id="soloReserveBtn" onclick="openModal('modalSolo')">개인 예약</button>
           <button class="btn btn-outline" id="groupReserveBtn" onclick="submitGroup()">모둠 예약</button>
         </div>
+        <button class="btn btn-primary" id="earlyBtn" style="display:none; margin-bottom:10px;" onclick="setEarly(true)">미리 인증하기</button>
         <button class="btn btn-primary" id="surveyBtn" style="display:none; margin-bottom:10px;" onclick="openSurvey()">설문하기</button>
         <div id="alreadyReservedBox" style="display:none;">
           <p class="hero-sub" id="alreadyText" style="margin-bottom:12px;">예약 완료</p>
@@ -748,7 +749,7 @@
   </div>
 
   <div id="turnAlert">
-    <div class="turn-head"><h2>착석 인증</h2><span>내 차례예요</span></div>
+    <div class="turn-head"><h2>착석 인증</h2><span id="turnWho">내 차례예요</span></div>
     <div class="turn-card">
       <div class="turn-row">
         <div><div class="turn-label">내 자리</div><div class="turn-seats" id="turnSeats"></div></div>
@@ -763,6 +764,7 @@
     <canvas id="scanCanvas"></canvas>
     <div id="scanStatus">카메라 준비 중...</div>
     <button class="btn btn-scan" onclick="restartScan()">카메라 다시 켜기</button>
+    <button class="btn btn-ghost" id="earlyClose" style="display:none;" onclick="setEarly(false)">나중에</button>
   </div>
 
   <div class="modal-bg" id="modalSurvey" role="dialog" aria-modal="true" aria-labelledby="surveyTitle">
@@ -1669,13 +1671,26 @@
     return Object.values(r.seatConfirmedBy).some(m => m.className === me.className && m.number === me.number);
   }
 
+  // 차례 전에 자리를 받으면: 팝업에서 "인증하기"를 누른 경우에만 인증 화면을 연다
+  let earlyOpen = false, earlyAsked = '', earlyAsking = false;
+  function setEarly(open){ earlyOpen = open; render(); }
+  async function askEarly(mine){
+    const key = `${mine.id}:${mine.pendingSeatIds.join(',')}`;
+    if(earlyAsked === key) return;
+    earlyAsked = key;
+    earlyAsking = true;
+    const yes = await ask('미리 인증할까요?', `내 자리는 ${mine.pendingSeatIds.join(', ')}예요.\n급식을 받았으면 지금 QR을 찍어도 돼요.`, '인증하기', false, '나중에');
+    earlyAsking = false;
+    if(yes) setEarly(true);
+  }
   let countdownInterval = null;
   function startCountdownDisplay(){
     if(countdownInterval) return;
     countdownInterval = setInterval(() => {
       const mineNow = state && findMine();
       if(!mineNow || !mineNow.turnDeadline){
-        document.getElementById('turnCountdown').textContent = '';
+        document.getElementById('turnCountdown').textContent = hasPendingSeats(mineNow) ? '차례 전' : '';
+        document.getElementById('turnBar').style.transform = 'scaleX(1)';
         return;
       }
       const remain = Math.max(0, mineNow.turnDeadline - (Date.now() + clockOffset));
@@ -1894,7 +1909,7 @@
       let statusText = '대기중', chipClass = 'chip-orange';
       if(mine.status === 'assigned'){ statusText = '배정 완료'; chipClass = 'chip-yellow'; }
       else if(mine.status === 'released'){ statusText = '퇴식 완료'; chipClass = 'chip-yellow'; }
-      else if(hasPendingSeats(mine)){ statusText = '내 차례!'; chipClass = 'chip-danger'; }
+      else if(hasPendingSeats(mine)){ statusText = mine.turnDeadline ? '내 차례!' : '미리 인증 가능'; chipClass = 'chip-danger'; }
       else if(mine.heldSeatIds && mine.heldSeatIds.length > 0){ statusText = '자리 예약됨'; chipClass = 'chip-yellow'; }
       else if(mine.canSelect){ statusText = '자리 선택 가능'; chipClass = 'chip-danger'; }
       else if(mine.priorityLocked){ statusText = '우선 확보 대기'; chipClass = 'chip-danger'; }
@@ -2000,9 +2015,18 @@
 
     // 줄에서 빠졌으면 남아 있는 실시간 순번 알림을 지운다
     if(state.reservations && !(mine && mine.status === 'waiting' && !hasPendingSeats(mine))) closeQueueNotice();
-    const myTurn = mine && hasPendingSeats(mine) && !hasIConfirmed(mine);
-    document.getElementById('turnAlert').classList.toggle('active', !!myTurn);
-    if(myTurn){
+    const seated = mine && hasPendingSeats(mine) && !hasIConfirmed(mine);
+    const myTurn = seated && !!mine.turnDeadline; // 지금 차례: 인증 화면만 뜬다
+    const early = seated && !mine.turnDeadline;   // 차례 전: 원하면 먼저 인증
+    if(!early) earlyOpen = false;
+    if(!early && earlyAsking) answerAsk(false);
+    if(early) askEarly(mine);
+    const showScan = myTurn || (early && earlyOpen);
+    document.getElementById('turnAlert').classList.toggle('active', !!showScan);
+    document.getElementById('turnWho').textContent = early ? '아직 차례 전이에요' : '내 차례예요';
+    document.getElementById('earlyClose').style.display = early ? 'block' : 'none';
+    document.getElementById('earlyBtn').style.display = early && !earlyOpen ? 'block' : 'none';
+    if(showScan){
       const conf = mine.confirmedSeatIds || [];
       document.getElementById('turnSeats').innerHTML = mine.pendingSeatIds.map(id =>
         `<span class="${conf.includes(id) ? 'done' : ''}">${esc(id)}${conf.includes(id) ? '<small>완료</small>' : ''}</span>`).join('');
@@ -2017,9 +2041,9 @@
     // 앱을 켜 둔 채 차례가 되면 한 번 길게 진동 (아이폰은 지원하지 않는다)
     if(!myTurn) turnBuzzed = false;
     else buzzTurn();
-    if(!myTurn) scanRetried = false;
-    if(myTurn && !scanning && !document.hidden) startScan();
-    if(!myTurn && scanning) stopScan();
+    if(!showScan) scanRetried = false;
+    if(showScan && !scanning && !document.hidden) startScan();
+    if(!showScan && scanning) stopScan();
     startCountdownDisplay();
 
     if(mine){
