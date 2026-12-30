@@ -2180,8 +2180,6 @@
     <path d="M0 0L-41.57-24A48 48 0 0 1 41.57-24Z" fill="#ea4335"/><path d="M0 0L41.57-24A48 48 0 0 1 0 48Z" fill="#fbbc04"/><path d="M0 0L0 48A48 48 0 0 1-41.57-24Z" fill="#34a853"/>
     <path d="M0-24L41.57-24A48 48 0 0 0-41.57-24L-20.8 12Z" fill="#ea4335"/><path d="M20.8 12L0 48A48 48 0 0 0 41.57-24L0-24Z" fill="#fbbc04"/><path d="M-20.8 12L-41.57-24A48 48 0 0 0 0 48L20.8 12Z" fill="#34a853"/>
     <circle r="24" fill="#fff"/><circle r="19" fill="#4285f4"/></svg>`;
-  const SAFARI_ICON = `<svg class="art-chrome" viewBox="-50 -50 100 100" role="img" aria-label="사파리"><circle r="48" fill="#fff"/><circle r="43" fill="#1b9af7"/>
-    <path d="M28-28L7 7-7-7Z" fill="#ff3b30"/><path d="M-28 28L-7-7 7 7Z" fill="#fff"/></svg>`;
   const SHARE_PATH = 'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2';
   const row = (text, icon, hit) => `<div class="art-row ${hit ? 'art-hit' : 'dim'}">${icon || ''}${text}</div>`;
   const APP_STEP = { art:'<div class="art-app"><img src="/icons/icon-192.png" alt=""><span>급식예약</span></div>', title:'설치한 앱 열기', desc:'홈 화면에 없으면 앱 목록에서 검색' };
@@ -2190,10 +2188,9 @@
   const openDesc = (name) => `주소를 눌러 복사한 뒤,<br><b>${name}</b> 앱을 열고 주소창에 붙여넣기`;
   const TUTORIAL = {
     ios: [
-      { art: openArt(SAFARI_ICON), title:'사파리로 열기', desc: openDesc('사파리') },
-      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit big">${line('M5 12h.01M12 12h.01M19 12h.01', 40)}</i></div>`, title:'⋯ 먼저 누르기', desc:'화면 아래 오른쪽' },
-      { art:`<div class="art-menu">${row('공유', line(SHARE_PATH, 24), true)}${row('책갈피에 추가')}${row('새로운 탭')}</div>`, title:'공유 누르기', desc:'' },
-      { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'안 보이면 <b>크롬</b> 앱에서 주소를 열고<br><b>공유</b> → <b>홈 화면에 추가</b><button type="button" class="btn btn-outline" onclick="copyAddress()">주소 복사</button>' },
+      { art: openArt(CHROME_ICON), title:'크롬으로 열기', desc: openDesc('크롬') + '<br>크롬이 없으면 App Store에서 설치' },
+      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line(SHARE_PATH, 24)}</i></div>`, title:'공유 누르기', desc:'주소창 오른쪽' },
+      { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'안 보이면 아래로 내려 보세요' },
       { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'오른쪽 위' },
       APP_STEP,
     ],
@@ -2224,7 +2221,7 @@
       tabs.style.display = 'none';
       nav.style.display = 'none';
       body.innerHTML = `<div class="tut-title">다른 브라우저로 열기</div>
-        <div class="tut-desc">카카오톡 같은 앱 안에서는 설치할 수 없어요.<br><b>${isIOSDevice ? '사파리' : '크롬'}</b>에서 주소를 열어주세요.<br><span style="user-select:all;">${esc(location.origin)}</span></div>
+        <div class="tut-desc">카카오톡 같은 앱 안에서는 설치할 수 없어요.<br><b>크롬</b>에서 주소를 열어주세요.<br><span style="user-select:all;">${esc(location.origin)}</span></div>
         ${/KAKAOTALK/i.test(ua) ? '<button class="btn btn-primary" onclick="openExternalBrowser()">브라우저로 열기</button>' : ''}
         <button class="btn btn-outline" style="margin-top:10px;" onclick="copyAddress()">주소 복사</button>`;
       return;
@@ -2238,7 +2235,7 @@
       const mine = isIOSDevice ? 'ios' : 'android';
       const device = (key, name, icon) => `<button class="tut-device${mine === key ? ' mine' : ''}" data-os="${key}" onclick="showTutorial('${key}', 0)">${icon}${name}${mine === key ? '<small>이 기기</small>' : ''}</button>`;
       body.innerHTML = `<div class="tut-q">지금 쓰고 있는 기기가 뭔가요?</div>
-        ${device('ios', '아이폰', SAFARI_ICON.replace('art-chrome', ''))}
+        ${device('ios', '아이폰', CHROME_ICON.replace('art-chrome', ''))}
         ${device('android', '안드로이드', CHROME_ICON.replace('art-chrome', ''))}`;
       return;
     }
