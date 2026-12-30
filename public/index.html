@@ -1679,7 +1679,7 @@
     if(earlyAsked === key) return;
     earlyAsked = key;
     earlyAsking = true;
-    const yes = await ask('미리 인증할까요?', `내 자리는 ${mine.pendingSeatIds.join(', ')}예요.\n급식을 받았으면 지금 QR을 찍어도 돼요.`, '인증하기', false, '나중에');
+    const yes = await ask('미리 인증할까요?', `내 자리는 ${mine.pendingSeatIds.join(', ')}예요.\n급식을 받았으면 지금 QR을 찍어도 돼요.` + (mine.canSelect && isLeader(mine) ? `\n자리를 바꾸려면 '나중에'를 누르세요.` : ''), '인증하기', false, '나중에');
     earlyAsking = false;
     if(yes) setEarly(true);
   }
@@ -1735,7 +1735,7 @@
     const canPick = !!mine && mine.canSelect && isLeader(mine);
     function seatClass(s){
       if(s.status === 'occupied') return mineSeats.includes(s.id) ? 'mine' : 'full';
-      if(s.status === 'pending') return 'pending';
+      if(s.status === 'pending') return mine && mine.pendingSeatIds.includes(s.id) ? 'mine-held' : 'pending';
       if(s.status === 'held') return myHeld.includes(s.id) ? 'mine-held' : 'held';
       return canPick ? 'selectable' : '';
     }
@@ -1951,7 +1951,9 @@
       document.getElementById('selectGoBtn').style.display = 'none';
     } else if(mine && mine.canSelect){
       selectCard.style.display = 'block';
-      document.getElementById('selectText').textContent = '1층으로 내려와 주세요. ' + (isLeader(mine)
+      document.getElementById('selectText').textContent = hasPendingSeats(mine)
+        ? `지금 자리는 ${mine.pendingSeatIds.join(', ')}예요. ` + (isLeader(mine) ? '바꾸려면 자리를 골라 주세요.' : '모둠장이 바꿀 수 있어요.')
+        : '1층으로 내려와 주세요. ' + (isLeader(mine)
         ? (mine.size > 1
             ? `곧 우리 모둠 차례예요! 시작 좌석을 고르면 ${mine.size}석이 이어서 잡혀요.`
             : '곧 내 차례예요! 원하는 자리를 미리 고를 수 있어요.')

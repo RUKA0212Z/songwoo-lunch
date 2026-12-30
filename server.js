@@ -402,9 +402,11 @@ function turnsUntil(idx) {
 
 function canSelectSeat(res) {
   if (res.status !== 'waiting' || res.priorityLocked) return false;
-  if (res.pendingSeatIds.length || res.heldSeatIds.length) return false;
-  const dist = turnsUntil(reservations.indexOf(res));
-  return dist >= 1 && dist <= SELECT_WINDOW;
+  // 지금 차례(3분을 세는 중)이거나, 이미 직접 골랐거나, 누가 인증했으면 못 고른다
+  if (res.turnDeadline || res.picked || res.heldSeatIds.length || res.confirmedSeatIds.length) return false;
+  // 지금 차례까지 포함해 앞에서 5팀 안. 자동으로 받은 자리는 바꿀 수 있다
+  const place = reservations.filter((r) => r.status === 'waiting' && !r.priorityLocked).indexOf(res);
+  return place >= 0 && place < SELECT_WINDOW;
 }
 
 // startSeatId부터 같은 테이블에서 번호가 이어지는 size개의 좌석. 하나라도 비어있지 않으면 null
@@ -539,7 +541,7 @@ function checkPriorityLocked() {
 }
 
 // 지금 차례 뒤의 몇 팀까지 자리를 미리 주고 먼저 인증할 수 있게 하는지
-const EARLY_TURNS = 3;
+const EARLY_TURNS = 2;
 // 아직 자리를 받지 않은 팀 (우선 확보 대기는 따로 배정한다)
 function isUncalled(r) {
   return r.status === 'waiting' && !r.priorityLocked && !r.pendingSeatIds.length;
@@ -559,6 +561,7 @@ function tryAssignTurn() {
     if (res.heldSeatIds.length) {
       chosen = res.heldSeatIds.map(id => seats.find(s => s.id === id));
       res.heldSeatIds = [];
+      res.picked = true; // 직접 고른 자리는 다시 못 바꾼다
       for (const s of chosen) s.status = 'empty'; // 아래에서 pending 으로 바뀐다
     } else {
       chosen = findAvailableSeats(res.size);
@@ -584,7 +587,7 @@ function pushBackInQueue(res) {
   reservations.splice(reservations.indexOf(res), 1);
   Object.assign(res, {
     pendingSeatIds: [], heldSeatIds: [], confirmedSeatIds: [], seatConfirmedBy: {}, turnDeadline: null,
-    priorityLocked: false, skipCount: 0, pushedSelect: false, pushedQueue: undefined, appleStage: undefined, pushedEarly: false,
+    priorityLocked: false, skipCount: 0, pushedSelect: false, pushedQueue: undefined, appleStage: undefined, pushedEarly: false, picked: false,
   });
   let at = reservations.length;
   let passed = 0;
@@ -978,7 +981,7 @@ io.on('connection', (socket) => {
       socket.emit('seat:error', res.type === 'group' ? '모둠장만 자리를 고를 수 있어요' : '본인 예약이 아니에요');
       return;
     }
-    if (res.heldSeatIds.length || res.pendingSeatIds.length) {
+    if (res.heldSeatIds.length || res.picked || res.turnDeadline) {
       socket.emit('seat:error', '이미 자리를 예약했어요');
       return;
     }
@@ -986,14 +989,25 @@ io.on('connection', (socket) => {
       socket.emit('seat:error', '아직 자리를 고를 수 없어요');
       return;
     }
+    // 미리 받은 자리가 있으면 잠깐 비워 놓고 고른다
+    const own = seats.filter(s => res.pendingSeatIds.includes(s.id));
+    for (const s of own) s.status = 'empty';
     const picked = findContiguousSeats(seatId, res.size);
     if (!picked) {
+      for (const s of own) s.status = 'pending';
       socket.emit('seat:error', '자리가 부족합니다');
       return;
     }
-    res.heldSeatIds = picked.map(s => s.id);
-    for (const s of picked) { s.status = 'held'; s.occupiedBy = res.id; }
-    socket.emit('seat:selected', { seatIds: res.heldSeatIds });
+    for (const s of own) s.occupiedBy = null;
+    const ids = picked.map(s => s.id);
+    if (own.length) {
+      res.picked = true;
+      reserveSeatsTemporarily(res, picked);
+    } else {
+      res.heldSeatIds = ids;
+      for (const s of picked) { s.status = 'held'; s.occupiedBy = res.id; }
+    }
+    socket.emit('seat:selected', { seatIds: ids });
     broadcastState();
   });
 
