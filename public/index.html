@@ -330,6 +330,7 @@
   .art-chrome{width:104px; height:104px;}
   .art-bar{width:100%; display:flex; justify-content:space-between; align-items:center; background:#fff; border-radius:14px; padding:10px 8px 10px 16px; font-size:13px; color:#555;}
   .art-bar i{width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#1f1f1f;}
+  .art-bar.left{justify-content:flex-start; gap:12px; padding:10px 16px 10px 8px;}
   .art-bar i.big{width:64px; height:64px;} .art-bar i.big svg{stroke-width:3.6;}
   .art-menu{width:100%; background:#fff; border-radius:14px; padding:6px; box-shadow:0 4px 14px rgba(0,0,0,.12);}
   .art-row{display:flex; align-items:center; gap:12px; padding:13px 12px; border-radius:10px; font-size:14px; font-weight:600; color:#1f1f1f;}
@@ -545,7 +546,7 @@
   <div id="intro">
     <div class="topbar">
       <div class="greet">송우고 급식 예약</div>
-      <h1 onclick="handleTitleTap()">줄 서지 말고<br>폰으로 순번 받기</h1>
+      <h1 onclick="handleTitleTap()">줄 서지 말고 <br>폰으로 순번 받기</h1>
     </div>
     <div class="notice" hidden><b>급식 안내</b><em>12시 55분부터</em> 바로 급식을 받을 수 있습니다.<br>영양사 선생님께 <em>순번</em>을 보여주세요.<br>휴대폰은 반드시 <em>소리 모드</em>로 설정해 주세요.</div>
     <div class="intro-card">
@@ -2189,7 +2190,7 @@
   const TUTORIAL = {
     ios: [
       { art: openArt(CHROME_ICON), title:'크롬으로 열기', desc: openDesc('크롬') + '<br>크롬이 없으면 App Store에서 설치' },
-      { art:`<div class="art-bar"><span>songwoo-lunch…</span><i class="art-hit">${line(SHARE_PATH, 24)}</i></div>`, title:'공유 누르기', desc:'주소창 오른쪽' },
+      { art:`<div class="art-bar left"><i class="art-hit">${line(SHARE_PATH, 24)}</i><span>songwoo-lunch…</span></div>`, title:'공유 누르기', desc:'화면 왼쪽 위' },
       { art:`<div class="art-menu">${row('복사')}${row('홈 화면에 추가', line('M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 8v8M8 12h8', 24), true)}${row('책갈피 추가')}</div>`, title:'홈 화면에 추가', desc:'안 보이면 아래로 내려 보세요' },
       { art:'<div class="art-sheet"><span>취소</span><em>홈 화면에 추가</em><b class="art-hit">추가</b></div>', title:'추가 누르기', desc:'오른쪽 위' },
       APP_STEP,
