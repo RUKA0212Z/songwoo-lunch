@@ -692,6 +692,11 @@
         <button class="btn btn-outline" onclick="adminResetAccount()">이 학생 PIN 초기화</button>
       </div>
       <div class="card">
+        <h2>가입한 학생</h2>
+        <div class="hero-sub" id="accountSummary">아직 없어요</div>
+        <div id="accountList"></div>
+      </div>
+      <div class="card">
         <h2>설문 결과</h2>
         <div class="hero-sub" id="surveySummary">아직 없어요</div>
         <div id="surveyResults"></div>
@@ -1051,6 +1056,10 @@
         bindCommonHandlers(socket);
         socket.on('admin:wiped', () => showToast('모든 데이터를 삭제했어요'));
         socket.on('admin:surveys', renderSurveys);
+        socket.on('admin:accounts', renderAccounts);
+        socket.on('connect', () => setTimeout(() => socket.emit('admin:accounts'), 500));
+        socket.emit('admin:accounts');
+        setInterval(() => { if(!document.hidden) adminSocket.emit('admin:accounts'); }, 5000);
         socket.on('connect', () => setTimeout(() => socket.emit('admin:surveys'), 500)); // 재연결해 권한을 되찾은 뒤
         socket.emit('admin:surveys');
         socket.on('admin:resetAccountResult', (r) => showToast(!r.ok ? '초기화하지 못했어요'
@@ -1629,6 +1638,12 @@
   function sendSurvey(){
     if(!surveyRating){ showToast('별을 눌러주세요'); return; }
     socket.emit('survey:submit', { reservationId: surveyTarget, rating: surveyRating, comment: document.getElementById('surveyComment').value });
+  }
+  function renderAccounts(list){
+    document.getElementById('accountSummary').textContent = list.length
+      ? `${list.length}명 · 접속 중 ${list.filter(x => x.online).length}명 · 알림 켬 ${list.filter(x => x.push).length}명` : '아직 없어요';
+    document.getElementById('accountList').innerHTML = list.map(x =>
+      `<div class="history-item"><span>${esc(`${x.className}반 ${x.number}번 · ${x.name}`)}${x.push ? '' : ' <small>(알림 꺼짐)</small>'}</span><span class="tag ${x.online ? 'ok' : 'wait'}">${x.online ? '접속 중' : '나감'}</span></div>`).join('');
   }
   function renderSurveys(list){
     const avg = list.reduce((a, x) => a + x.rating, 0) / list.length;

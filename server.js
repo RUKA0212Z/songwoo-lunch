@@ -1104,6 +1104,17 @@ io.on('connection', (socket) => {
     sendSurveys();
   });
 
+  // 가입한(PIN 을 만든) 학생 목록. 관리자에게만 보낸다
+  safeOn('admin:accounts', () => {
+    if (!socket.data.isAdmin) return;
+    const online = new Set([...io.sockets.sockets.values()].filter((s) => s.data.identity).map((s) => accountKey(s.data.identity)));
+    const list = [...accounts].map(([key, a]) => {
+      const [className, number] = key.split(':').map(Number);
+      return { className, number, name: a.name, online: online.has(key), push: a.push.length > 0 };
+    });
+    socket.emit('admin:accounts', list.sort((x, y) => x.className - y.className || x.number - y.number));
+  });
+
   safeOn('admin:surveys', () => {
     if (!socket.data.isAdmin) return;
     socket.emit('admin:surveys', surveyList());
