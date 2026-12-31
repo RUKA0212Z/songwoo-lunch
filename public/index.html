@@ -518,7 +518,9 @@
   #surveyStars button:active{transform:scale(.85);}
   #surveyComment{width:100%; margin-bottom:8px; padding:12px; border-radius:12px; border:1.5px solid var(--line); font-size:16px; color:var(--ink); resize:none;}
   .survey-anon{margin-bottom:12px; font-size:12px; color:var(--sub); text-align:right;}
-  #surveyResults .history-item span:first-child{min-width:0; overflow-wrap:anywhere;}
+  #surveyResults .history-item > span:first-child{min-width:0; overflow-wrap:anywhere;}
+  .survey-side{display:flex; align-items:center; gap:8px; flex-shrink:0;}
+  .survey-del{min-height:36px; padding:0 12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:#d64545; font-size:13px; font-weight:700; cursor:pointer;}
   /* 사용법을 다 보기 전 표시 */
   .app-top #guideBtn.unread::after{content:""; position:absolute; top:-3px; right:-1px; width:13px; height:13px; border-radius:50%; background:#f0353b; border:2px solid #fff; animation:dotPop .6s cubic-bezier(.34,1.8,.64,1) .8s 2 both;}
   @keyframes dotPop{from{transform:scale(.3);} to{transform:scale(1);}}
@@ -1058,6 +1060,7 @@
         bindCommonHandlers(socket);
         socket.on('admin:wiped', () => showToast('모든 데이터를 삭제했어요'));
         socket.on('admin:surveys', renderSurveys);
+        socket.on('admin:seatResult', showToast);
         socket.on('admin:accounts', renderAccounts);
         socket.on('connect', () => setTimeout(() => socket.emit('admin:accounts'), 500));
         socket.emit('admin:accounts');
@@ -1651,7 +1654,27 @@
     const avg = list.reduce((a, x) => a + x.rating, 0) / list.length;
     document.getElementById('surveySummary').textContent = list.length ? `${list.length}명 · 평균 ${avg.toFixed(1)}점` : '아직 없어요';
     document.getElementById('surveyResults').innerHTML = [...list].reverse().map(x =>
-      `<div class="history-item"><span>${esc(x.comment || '의견 없음')}</span><span class="tag wait">★ ${esc(String(x.rating))}</span></div>`).join('');
+      `<div class="history-item"><span>${esc(x.comment || '의견 없음')}</span><span class="survey-side"><span class="tag wait">★ ${esc(String(x.rating))}</span><button type="button" class="survey-del" data-id="${esc(x.id)}">삭제</button></span></div>`).join('');
+    document.querySelectorAll('#surveyResults .survey-del').forEach(b => b.onclick = async () => {
+      if(!await ask('이 설문을 지울까요?', '되돌릴 수 없어요.', '삭제', true)) return;
+      socket.emit('admin:deleteSurvey', { id: b.dataset.id });
+    });
+  }
+  // 관리자: 지도에서 자리를 눌러 비우거나 사용 중으로 바꾼다
+  async function adminSeat(seatId){
+    const seat = state.seats.find(s => s.id === seatId);
+    if(!seat) return;
+    const empty = seat.status !== 'empty';
+    let yes;
+    if(!empty) yes = await ask(`${seatId}를 사용 중으로 할까요?`, '앱이 이 자리를 배정하지 않아요.', '사용 중으로');
+    else {
+      const r = state.reservations.find(x => x.id === seat.occupiedBy);
+      const who = r ? `${r.className}반 ${r.number}번 ${r.name}${r.size > 1 ? ` 모둠 ${r.size}명` : ''}` : '관리자가 막은 자리';
+      const after = !r ? '' : r.status === 'assigned' ? '\n퇴식 처리되고 오늘은 다시 예약할 수 없어요.'
+        : r.pendingSeatIds.includes(seatId) ? '\n순번은 그대로, 다른 빈자리로 옮겨요.' : '\n미리 고른 자리가 취소돼요.';
+      yes = await ask(`${seatId}를 비울까요?`, who + after, '비우기', true);
+    }
+    if(yes) socket.emit('admin:seat', { seatId, empty });
   }
   function isMine(r){
     return r.members.some(m => m.className === me.className && m.number === me.number);
@@ -1781,10 +1804,10 @@
     svg.innerHTML = out;
     svg.onclick = (e) => {
       const el = e.target.closest('[data-id]');
-      if(!el || !canPick || byId.get(el.dataset.id).status !== 'empty') return;
+      if(!el || !(me.isAdmin || (canPick && byId.get(el.dataset.id).status === 'empty'))) return;
       // 작게 보일 때는 잘못 누르기 쉬우니 먼저 확대한다
       if(mapScale < .8){ focusSeat(el.dataset.id, 1.2); return; }
-      pickSeat(el.dataset.id);
+      me.isAdmin ? adminSeat(el.dataset.id) : pickSeat(el.dataset.id);
     };
   }
 

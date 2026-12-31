@@ -495,7 +495,8 @@ function releaseReservation(res) {
 // 학생에게 보내는 상태(stateSnapshot)에는 넣지 않고 관리자에게만 이름 없이 보낸다
 const MAX_SURVEYS = 2000;
 // 익명: 저장하는 것은 별점과 의견뿐이다. 누가 썼는지(반, 번호, 예약, 시각)는 남기지 않는다
-let surveys = []; // { rating, comment }
+let surveys = []; // { id, rating, comment }
+const surveyId = () => crypto.randomBytes(8).toString('hex');
 const surveyed = new Set(); // 중복 제출 막기용. 메모리에만 두고 저장하지 않으며, 의견과 연결하지 않는다
 const surveyList = () => surveys;
 function sendSurveys() {
@@ -1090,7 +1091,7 @@ io.on('connection', (socket) => {
     const key = `${reservationId}:${user.className}:${user.number}`;
     if (!surveyed.has(key)) {
       surveyed.add(key);
-      surveys.push({ rating, comment });
+      surveys.push({ id: surveyId(), rating, comment });
       if (surveys.length > MAX_SURVEYS) surveys.shift();
     }
     socket.emit('survey:done', { reservationId });
@@ -1106,6 +1107,63 @@ io.on('connection', (socket) => {
       return { className, number, name: a.name, online: online.has(key), push: a.push.length > 0 };
     });
     socket.emit('admin:accounts', list.sort((x, y) => x.className - y.className || x.number - y.number));
+  });
+
+  safeOn('admin:deleteSurvey', (payload) => {
+    if (!socket.data.isAdmin) return;
+    const id = cleanId(payload && payload.id);
+    if (!id) return;
+    surveys = surveys.filter((x) => x.id !== id);
+    sendSurveys();
+  });
+
+  // 관리자가 지도에서 자리를 누른다: 빈자리는 "사용 중"으로, 차 있는 자리는 비운다
+  safeOn('admin:seat', (payload) => {
+    if (!socket.data.isAdmin) return;
+    const seatId = cleanSeatId(payload && payload.seatId);
+    const seat = seats.find((s) => s.id === seatId);
+    if (!seat || typeof payload.empty !== 'boolean') return;
+    const done = (message) => socket.emit('admin:seatResult', message);
+    if (payload.empty !== (seat.status !== 'empty')) return done('그사이 자리 상태가 바뀌었어요');
+    if (!payload.empty) {
+      Object.assign(seat, { status: 'occupied', occupiedBy: 'admin' });
+      broadcastState();
+      return done(`${seatId}를 사용 중으로 했어요`);
+    }
+    const res = reservations.find((r) => r.id === seat.occupiedBy);
+    const free = (s) => Object.assign(s, { status: 'empty', occupiedBy: null });
+    let message = `${seatId}를 비웠어요`;
+    if (res && res.status === 'assigned') {
+      // 앉아 있던 자리: 남은 자리가 없으면 퇴식 처리
+      res.seatIds = res.seatIds.filter((id) => id !== seatId);
+      free(seat);
+      if (!res.seatIds.length) releaseReservation(res);
+    } else if (res && res.heldSeatIds.includes(seatId)) {
+      for (const s of seats) if (res.heldSeatIds.includes(s.id)) free(s);
+      res.heldSeatIds = [];
+    } else if (res && res.pendingSeatIds.includes(seatId)) {
+      // 인증 중인 자리: 순번은 그대로 두고 다른 빈자리로 옮긴다
+      const next = findAvailableSeats(1);
+      if (!next) return done('옮길 빈자리가 없어 비우지 못했어요');
+      const to = next[0];
+      const swap = (ids) => ids.map((id) => (id === seatId ? to.id : id));
+      res.pendingSeatIds = swap(res.pendingSeatIds);
+      res.confirmedSeatIds = swap(res.confirmedSeatIds);
+      if (res.seatConfirmedBy[seatId]) {
+        res.seatConfirmedBy[to.id] = res.seatConfirmedBy[seatId];
+        delete res.seatConfirmedBy[seatId];
+      }
+      Object.assign(to, { status: seat.status, occupiedBy: res.id });
+      free(seat);
+      message = `${seatId}를 비우고 ${to.id}로 옮겼어요`;
+      for (const m of res.members) sendPush(m, { title: '자리가 바뀌었어요', body: `${seatId} 대신 ${to.id} 자리예요.`, tag: 'turn', urgent: false });
+    } else {
+      free(seat);
+    }
+    checkPriorityLocked();
+    tryAssignTurn();
+    broadcastState();
+    done(message);
   });
 
   safeOn('admin:surveys', () => {
@@ -1205,7 +1263,7 @@ function restoreState(data) {
   for (const [key, a] of data.accounts) {
     accounts.set(key, { ...a, salt: Buffer.from(a.salt, 'base64'), pinHash: Buffer.from(a.pinHash, 'base64') });
   }
-  if (Array.isArray(data.surveys)) surveys = data.surveys.map(({ rating, comment }) => ({ rating, comment }));
+  if (Array.isArray(data.surveys)) surveys = data.surveys.map(({ id, rating, comment }) => ({ id: id || surveyId(), rating, comment }));
   if (data.day !== currentDay) return; // 날짜가 바뀌었으면 예약은 버린다
   ({ reservations, pendingGroups, currentTurnIndex, adminStarted, reservationsOpen } = data);
   for (const saved of data.seats) {
